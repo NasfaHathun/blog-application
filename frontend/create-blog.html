@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Create Blog</title>
+</head>
+<body>
+  <div id="nav"></div>
+  <main class="card form-card wide">
+    <h2>Write a new blog</h2>
+    <form id="form">
+      <label for="title">Title</label>
+      <input id="title" type="text" maxlength="120" required />
+      <label for="content">Content</label>
+      <textarea id="content" required></textarea>
+      <button class="btn" type="submit">Publish</button>
+      <p id="msg" class="msg"></p>
+    </form>
+  </main>
+  <script src="js/common.js"></script>
+  <script>
+    requireLogin();
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      msg.className = 'msg'; msg.textContent = 'Publishing…';
+      try {
+        await api('/blogs', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('title').value,
+            content: document.getElementById('content').value,
+          }),
+        });
+        location.href = 'dashboard.html';
+      } catch (err) {
+        msg.className = 'msg error'; msg.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
