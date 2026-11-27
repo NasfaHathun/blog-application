@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Dashboard</title>
+</head>
+<body>
+  <div id="nav"></div>
+  <main class="container">
+    <div class="dash-head">
+      <h2 id="hello">Dashboard</h2>
+      <a class="btn" href="create-blog.html">+ New Blog</a>
+    </div>
+    <div class="stats">
+      <div class="card stat"><b id="count">0</b>Total Blogs</div>
+    </div>
+    <h3 class="section-title">My Blogs</h3>
+    <div id="blogs" class="grid"></div>
+  </main>
+  <script src="js/common.js"></script>
+  <script>
+    requireLogin();
+    document.getElementById('hello').textContent = 'Hello, ' + (getUser()?.name || '') + ' 👋';
+
+    async function load() {
+      const box = document.getElementById('blogs');
+      try {
+        const blogs = await api('/blogs/mine');
+        document.getElementById('count').textContent = blogs.length;
+        box.innerHTML = blogs.length ? blogs.map((b) => blogCard(b, true)).join('') : '<p class="empty">You have not written any blogs yet.</p>';
+      } catch (e) {
+        if (/token|login/i.test(e.message)) return logout();
+        box.innerHTML = '<p class="empty">' + esc(e.message) + '</p>';
+      }
+    }
+    async function deleteBlog(id) {
+      if (!confirm('Delete this blog?')) return;
+      try { await api('/blogs/' + id, { method: 'DELETE' }); load(); }
+      catch (e) { alert(e.message); }
+    }
+    load();
+  </script>
+</body>
+</html>
