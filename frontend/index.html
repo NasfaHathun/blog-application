@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Home</title>
+</head>
+<body>
+  <div id="nav"></div>
+  <section class="hero">
+    <h1>Share your stories with the world</h1>
+    <p>Read the latest posts or start writing your own.</p>
+  </section>
+  <main class="container">
+    <div id="blogs" class="grid"></div>
+  </main>
+  <footer>© 2026 BlogSpace</footer>
+  <script src="js/common.js"></script>
+  <script>
+    (async () => {
+      const box = document.getElementById('blogs');
+      try {
+        const blogs = await api('/blogs');
+        box.innerHTML = blogs.length ? blogs.map((b) => blogCard(b)).join('') : '<p class="empty">No blogs yet. Be the first to write one!</p>';
+      } catch (e) {
+        box.innerHTML = '<p class="empty">Could not load blogs. Is the backend running?</p>';
+      }
+    })();
+  </script>
+</body>
+</html>
