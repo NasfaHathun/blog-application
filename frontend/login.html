@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Login</title>
+</head>
+<body>
+  <div id="nav"></div>
+  <main class="card form-card">
+    <h2>Welcome back</h2>
+    <form id="form">
+      <label for="email">Email</label>
+      <input id="email" type="email" required />
+      <label for="password">Password</label>
+      <input id="password" type="password" required />
+      <button class="btn" type="submit">Login</button>
+      <p id="msg" class="msg"></p>
+    </form>
+    <p class="msg">New here? <a href="register.html">Create an account</a></p>
+  </main>
+  <script src="js/common.js"></script>
+  <script>
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('msg');
+      msg.className = 'msg'; msg.textContent = 'Please wait…';
+      try {
+        const data = await api('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+          }),
+        });
+        saveSession(data);
+        location.href = 'dashboard.html';
+      } catch (err) {
+        msg.className = 'msg error'; msg.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
