@@ -10,20 +10,59 @@
 </head>
 <body>
   <div id="nav"></div>
-  <main class="card form-card wide">
-    <h2>Write a new blog</h2>
-    <form id="form">
+
+  <main class="container">
+    <div class="page-head page-head-center">
+      <div>
+        <h1>Write a new blog</h1>
+        <p class="muted">Share your thoughts with the BlogSpace community.</p>
+      </div>
+    </div>
+
+    <form id="form" class="card form-card wide">
       <label for="title">Title</label>
-      <input id="title" type="text" maxlength="120" required />
+      <div class="input-group">
+        <span class="icon-left" data-icon="type"></span>
+        <input id="title" type="text" maxlength="120" placeholder="Enter a catchy blog title" required />
+      </div>
+
+      <label for="category">Category</label>
+      <div class="input-group">
+        <span class="icon-left" data-icon="tag"></span>
+        <select id="category" required>
+          <option value="">Select a category</option>
+        </select>
+      </div>
+
       <label for="content">Content</label>
-      <textarea id="content" required></textarea>
-      <button class="btn" type="submit">Publish</button>
+      <div class="input-group top">
+        <span class="icon-left" data-icon="align-left"></span>
+        <textarea id="content" maxlength="5000" placeholder="Write your story here..." required></textarea>
+      </div>
+      <div class="form-foot"><span id="count">0 / 5000</span></div>
+
+      <button class="btn" type="submit"><span data-icon="send"></span> Publish Blog</button>
       <p id="msg" class="msg"></p>
     </form>
   </main>
+
+  <footer>© 2026 BlogSpace</footer>
+
   <script src="js/common.js"></script>
   <script>
     requireLogin();
+
+    const select = document.getElementById('category');
+    CATEGORIES.forEach((c) => {
+      select.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`);
+    });
+
+    const content = document.getElementById('content');
+    const count = document.getElementById('count');
+    content.addEventListener('input', () => {
+      count.textContent = `${content.value.length} / 5000`;
+    });
+
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('msg');
@@ -33,7 +72,8 @@
           method: 'POST',
           body: JSON.stringify({
             title: document.getElementById('title').value,
-            content: document.getElementById('content').value,
+            category: select.value,
+            content: content.value,
           }),
         });
         location.href = 'dashboard.html';
