@@ -10,18 +10,44 @@
 </head>
 <body>
   <div id="nav"></div>
-  <main class="card form-card">
-    <h2>Welcome back</h2>
-    <form id="form">
-      <label for="email">Email</label>
-      <input id="email" type="email" required />
-      <label for="password">Password</label>
-      <input id="password" type="password" required />
-      <button class="btn" type="submit">Login</button>
-      <p id="msg" class="msg"></p>
-    </form>
-    <p class="msg">New here? <a href="register.html">Create an account</a></p>
+
+  <main class="auth-wrap">
+    <div class="auth-card">
+      <aside class="auth-side">
+        <div class="brand-big"><span data-icon="feather"></span> BlogSpace</div>
+        <h2 >Welcome Back!</h2>
+        <p>Login to continue your blogging journey.</p>
+        <ul>
+          <li><span class="li-ico" data-icon="check"></span> Manage your own blogs</li>
+          <li><span class="li-ico" data-icon="check"></span> Write new stories anytime</li>
+          <li><span class="li-ico" data-icon="check"></span> Secure login with JWT</li>
+        </ul>
+      </aside>
+
+      <section class="auth-form">
+        <h2>Login</h2>
+        <p class="sub">Log in to your account</p>
+        <form id="form">
+          <label for="email">Email Address</label>
+          <div class="input-group">
+            <span class="icon-left" data-icon="mail"></span>
+            <input id="email" type="email" placeholder="name@example.com" autocomplete="email" required />
+          </div>
+
+          <label for="password">Password</label>
+          <div class="input-group">
+            <span class="icon-left" data-icon="lock"></span>
+            <input id="password" type="password" placeholder="Enter your password" autocomplete="current-password" required />
+          </div>
+
+          <button class="btn" type="submit"><span data-icon="log-in"></span> Login</button>
+          <p id="msg" class="msg"></p>
+        </form>
+        <p class="switch">Don't have an account? <a href="register.html">Create an Account</a></p>
+      </section>
+    </div>
   </main>
+
   <script src="js/common.js"></script>
   <script>
     document.getElementById('form').addEventListener('submit', async (e) => {
