@@ -104,7 +104,7 @@ function blogImage(b) {
 // Safe markdown renderer: escapes HTML first, then converts simple markers
 function renderMarkdown(src) {
   let html = esc(src);
-  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)"]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
+  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)"]+)\)/g, '<img src="$2" alt="$1" loading="lazy" onerror="this.onerror=null;this.alt=\'Image could not be loaded\';this.removeAttribute(\'src\');" />');
   html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
