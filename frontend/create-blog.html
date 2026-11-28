@@ -35,10 +35,20 @@
       </div>
 
       <label for="content">Content</label>
-      <div class="input-group top">
-        <span class="icon-left" data-icon="align-left"></span>
-        <textarea id="content" maxlength="5000" placeholder="Write your story here..." required></textarea>
+      <div class="editor">
+        <div class="toolbar">
+          <button type="button" class="tool" data-action="bold" title="Bold"><span data-icon="bold"></span></button>
+          <button type="button" class="tool" data-action="italic" title="Italic"><span data-icon="italic"></span></button>
+          <button type="button" class="tool" data-action="list" title="Bullet list"><span data-icon="list"></span></button>
+          <button type="button" class="tool" data-action="link" title="Insert link"><span data-icon="link"></span></button>
+          <button type="button" class="tool" data-action="image" title="Insert image"><span data-icon="image"></span></button>
+        </div>
+        <div class="input-group top">
+          <span class="icon-left" data-icon="align-left"></span>
+          <textarea id="content" maxlength="5000" placeholder="Write your story here..." required></textarea>
+        </div>
       </div>
+      <p class="preview-tip">Tip: select text and use the toolbar to format. Images and links must start with https://</p>
       <div class="form-foot"><span id="count">0 / 5000</span></div>
 
       <button class="btn" type="submit"><span data-icon="send"></span> Publish Blog</button>
@@ -61,6 +71,51 @@
     const count = document.getElementById('count');
     content.addEventListener('input', () => {
       count.textContent = `${content.value.length} / 5000`;
+    });
+
+    // Insert markdown markers around the selected text
+    function wrapSelection(before, after, placeholder) {
+      const s = content.selectionStart, e = content.selectionEnd;
+      const selected = content.value.slice(s, e) || placeholder;
+      content.setRangeText(before + selected + after, s, e, 'end');
+      content.focus();
+      content.dispatchEvent(new Event('input'));
+    }
+
+    // Add "- " at the start of the current line
+    function startBullet() {
+      const s = content.selectionStart;
+      const lineStart = content.value.lastIndexOf('\n', s - 1) + 1;
+      content.setRangeText('- ', lineStart, lineStart, 'end');
+      content.focus();
+      content.dispatchEvent(new Event('input'));
+    }
+
+    function insertLink() {
+      const url = prompt('Enter link (must start with https://)');
+      if (!url || !/^https?:\/\//.test(url)) return alert('Please enter a valid link starting with https://');
+      wrapSelection('[', `](${url})`, 'link text');
+    }
+
+    function insertImage() {
+      const url = prompt('Enter image URL (must start with https://)');
+      if (!url || !/^https?:\/\//.test(url)) return alert('Please enter a valid image URL starting with https://');
+      const s = content.selectionStart;
+      const prefix = s > 0 && content.value[s - 1] !== '\n' ? '\n' : '';
+      content.setRangeText(`${prefix}![image](${url})\n`, s, content.selectionEnd, 'end');
+      content.focus();
+      content.dispatchEvent(new Event('input'));
+    }
+
+    const actions = {
+      bold: () => wrapSelection('**', '**', 'bold text'),
+      italic: () => wrapSelection('*', '*', 'italic text'),
+      list: startBullet,
+      link: insertLink,
+      image: insertImage,
+    };
+    document.querySelectorAll('.tool').forEach((btn) => {
+      btn.addEventListener('click', () => actions[btn.dataset.action]());
     });
 
     document.getElementById('form').addEventListener('submit', async (e) => {
