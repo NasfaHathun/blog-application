@@ -10,17 +10,48 @@
 </head>
 <body>
   <div id="nav"></div>
+
   <main class="container">
-    <div class="dash-head">
-      <h2 id="hello">Dashboard</h2>
-      <a class="btn" href="create-blog.html">+ New Blog</a>
+    <div class="page-head">
+      <div>
+        <h1 id="hello">Dashboard</h1>
+        <p class="muted">Manage your blogs in one place.</p>
+      </div>
+      <a class="btn" href="create-blog.html"><span data-icon="plus-circle"></span> New Blog</a>
     </div>
-    <div class="stats">
-      <div class="card stat"><b id="count">0</b>Total Blogs</div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-ico"><span data-icon="file-text"></span></div>
+        <div><b id="total">0</b><small>Total Blogs</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico"><span data-icon="tag"></span></div>
+        <div><b id="cats">0</b><small>Categories Used</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico"><span data-icon="calendar"></span></div>
+        <div><b id="latest" style="font-size:1.1rem">—</b><small>Latest Post</small></div>
+      </div>
     </div>
-    <h3 class="section-title">My Blogs</h3>
+
+    <div class="quick-grid">
+      <a class="quick" href="create-blog.html">
+        <span data-icon="plus-circle"></span>
+        <div><strong>Write a blog</strong><small>Share a new story</small></div>
+      </a>
+      <a class="quick" href="index.html">
+        <span data-icon="compass"></span>
+        <div><strong>Explore blogs</strong><small>Read what others wrote</small></div>
+      </a>
+    </div>
+
+    <h2 class="section-head"><span data-icon="file-text"></span> My Blogs</h2>
     <div id="blogs" class="grid"></div>
   </main>
+
+  <footer>© 2026 BlogSpace</footer>
+
   <script src="js/common.js"></script>
   <script>
     requireLogin();
@@ -30,18 +61,35 @@
       const box = document.getElementById('blogs');
       try {
         const blogs = await api('/blogs/mine');
-        document.getElementById('count').textContent = blogs.length;
-        box.innerHTML = blogs.length ? blogs.map((b) => blogCard(b, true)).join('') : '<p class="empty">You have not written any blogs yet.</p>';
+        document.getElementById('total').textContent = blogs.length;
+        document.getElementById('cats').textContent =
+          new Set(blogs.map((b) => b.category || 'Other')).size;
+        document.getElementById('latest').textContent = blogs[0] ? fmtDate(blogs[0].createdAt) : '—';
+
+        box.innerHTML = blogs.length
+          ? blogs.map((b) => blogCard(b, true)).join('')
+          : `<div class="empty">
+               <span class="empty-ico" data-icon="file-text"></span>
+               <p>You have not written any blogs yet.</p>
+               <a class="btn" href="create-blog.html"><span data-icon="plus-circle"></span> Write your first blog</a>
+             </div>`;
+        hydrateIcons();
       } catch (e) {
         if (/token|login/i.test(e.message)) return logout();
-        box.innerHTML = '<p class="empty">' + esc(e.message) + '</p>';
+        box.innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`;
       }
     }
+
     async function deleteBlog(id) {
       if (!confirm('Delete this blog?')) return;
-      try { await api('/blogs/' + id, { method: 'DELETE' }); load(); }
-      catch (e) { alert(e.message); }
+      try {
+        await api('/blogs/' + id, { method: 'DELETE' });
+        load();
+      } catch (e) {
+        alert(e.message);
+      }
     }
+
     load();
   </script>
 </body>
