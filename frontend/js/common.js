@@ -40,6 +40,11 @@ const ICONS = {
   check: '<polyline points="20 6 9 17 4 12"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
   sun: '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+  bold: '<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>',
+  italic: '<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>',
+  list: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
 };
 
 function icon(name) {
@@ -95,19 +100,66 @@ function blogImage(b) {
   return CATEGORY_IMAGE[b.category] || CATEGORY_IMAGE.Other;
 }
 
+
+// Safe markdown renderer: escapes HTML first, then converts simple markers
+function renderMarkdown(src) {
+  let html = esc(src);
+  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)"]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />');
+  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  const out = [];
+  let list = null; // 'ul' or 'ol' when inside a list
+
+  const closeList = () => {
+    if (list) { out.push(`</${list}>`); list = null; }
+  };
+
+  for (const line of html.split('\n')) {
+    const bullet = line.match(/^- (.*)$/);
+    const numbered = line.match(/^\d+\. (.*)$/);
+
+    if (bullet || numbered) {
+      const type = bullet ? 'ul' : 'ol';
+      if (list !== type) { closeList(); out.push(`<${type}>`); list = type; }
+      out.push(`<li>${(bullet || numbered)[1]}</li>`);
+    } else {
+      closeList();
+      if (line.trim() === '') continue; // blank line = paragraph break
+      out.push(`<p>${line}</p>`);
+    }
+  }
+  closeList();
+  return out.join('');
+}
+
+// Plain-text preview for cards (strips markers, so images/links don't break the card)
+function plainPreview(src, max = 160) {
+  const text = src
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/\*\*|\*/g, '')
+    .replace(/^- /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > max ? text.slice(0, max) + '…' : text;
+}
+
 // ---- Blog card ----
 function blogCard(b, withDelete = false) {
-  const text = b.content.length > 160 ? b.content.slice(0, 160) + '…' : b.content;
   return `
     <article class="card">
-      <img class="card-img" src="${blogImage(b)}" alt="${esc(b.category || 'Other')}" loading="lazy" />
-      <div class="card-body">
-        <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
-        <h3>${esc(b.title)}</h3>
-        <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
-        <p>${esc(text)}</p>
-        ${withDelete ? `<div class="actions"><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
-      </div>
+      <a class="card-link" href="blog.html?id=${encodeURIComponent(b.id)}">
+        <img class="card-img" src="${blogImage(b)}" alt="${esc(b.category || 'Other')}" loading="lazy" />
+        <div class="card-body">
+          <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
+          <h3>${esc(b.title)}</h3>
+          <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
+          <p>${esc(plainPreview(b.content))}</p>
+        </div>
+      </a>
+      ${withDelete ? `<div class="card-actions"><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
     </article>`;
 }
 
