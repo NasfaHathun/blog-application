@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Read</title>
+</head>
+<body>
+  <div id="nav"></div>
+
+  <main class="container narrow">
+    <a class="back-link" href="index.html"><span data-icon="home"></span> Back to all blogs</a>
+    <article id="post" class="card article">
+      <p class="muted">Loading…</p>
+    </article>
+  </main>
+
+  <footer>© 2026 BlogSpace</footer>
+
+  <script src="js/common.js"></script>
+  <script>
+    (async () => {
+      const id = new URLSearchParams(location.search).get('id');
+      const box = document.getElementById('post');
+
+      if (!id) {
+        box.innerHTML = '<p>No blog selected.</p>';
+        return;
+      }
+      try {
+        const b = await api('/blogs/' + encodeURIComponent(id));
+        document.title = 'BlogSpace – ' + b.title;
+        box.innerHTML = `
+          <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
+          <h1 class="article-title">${esc(b.title)}</h1>
+          <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
+          <div class="article-body">${renderMarkdown(b.content)}</div>`;
+        hydrateIcons();
+      } catch (e) {
+        box.innerHTML = `<p>${esc(e.message)}</p>`;
+      }
+    })();
+  </script>
+</body>
+</html>
