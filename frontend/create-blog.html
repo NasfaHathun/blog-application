@@ -48,7 +48,8 @@
           <textarea id="content" maxlength="5000" placeholder="Write your story here..." required></textarea>
         </div>
       </div>
-      <p class="preview-tip">Tip: select text and use the toolbar to format. Images and links must start with https://</p>
+      <div id="img-box" class="img-box" hidden></div>
+      <p class="preview-tip">Tip: use the toolbar buttons to format. Links and images must use https://</p>
       <div class="form-foot"><span id="count">0 / 5000</span></div>
 
       <button class="btn" type="submit"><span data-icon="send"></span> Publish Blog</button>
@@ -92,19 +93,100 @@
     }
 
     function insertLink() {
-      const url = prompt('Enter link (must start with https://)');
-      if (!url || !/^https?:\/\//.test(url)) return alert('Please enter a valid link starting with https://');
-      wrapSelection('[', `](${url})`, 'link text');
-    }
+      const text = prompt('Enter the text to show for the link (example: Read more)');
+      if (!text || !text.trim()) return;
 
-    function insertImage() {
-      const url = prompt('Enter image URL (must start with https://)');
-      if (!url || !/^https?:\/\//.test(url)) return alert('Please enter a valid image URL starting with https://');
+      const url = prompt('Enter the link address (must start with https://)');
+      if (!url) return;
+
+      let parsed;
+      try {
+        parsed = new URL(url.trim());
+      } catch {
+        return alert('This link is not a valid web address.');
+      }
+      if (parsed.protocol !== 'https:') {
+        return alert('The link must start with https://');
+      }
+
+      const markdown = `[${text.trim()}](${parsed.href})`;
       const s = content.selectionStart;
-      const prefix = s > 0 && content.value[s - 1] !== '\n' ? '\n' : '';
-      content.setRangeText(`${prefix}![image](${url})\n`, s, content.selectionEnd, 'end');
+      const e = content.selectionEnd;
+      content.setRangeText(markdown, s, e, 'end');
       content.focus();
       content.dispatchEvent(new Event('input'));
+    }
+
+        // Validates the URL format and checks that the browser can load it as an image
+    function checkImageUrl(url) {
+      return new Promise((resolve) => {
+        let parsed;
+        try {
+          parsed = new URL(url);
+        } catch {
+          return resolve({ ok: false, reason: 'Invalid URL format.' });
+        }
+        if (parsed.protocol !== 'https:') {
+          return resolve({ ok: false, reason: 'The URL must start with https://' });
+        }
+
+        const img = new Image();
+        const timer = setTimeout(() => {
+          img.src = '';
+          resolve({ ok: false, reason: 'The image took too long to load.' });
+        }, 8000);
+
+        img.onload = () => {
+          clearTimeout(timer);
+          resolve({ ok: true, url });
+        };
+        img.onerror = () => {
+          clearTimeout(timer);
+          resolve({ ok: false, reason: 'This URL does not point to a loadable image.' });
+        };
+        img.src = url;
+      });
+    }
+
+    const imgBox = document.getElementById('img-box');
+
+    function showImageMessage(text, isError) {
+      imgBox.innerHTML = `<p class="${isError ? 'msg error' : 'msg'}">${text}</p>`;
+      imgBox.hidden = false;
+    }
+
+    async function insertImage() {
+      const raw = prompt('Enter image URL (must start with https://)');
+      if (!raw) return;
+
+      showImageMessage('Checking image…', false);
+      const result = await checkImageUrl(raw.trim());
+
+      if (!result.ok) {
+        showImageMessage(result.reason, true);
+        return;
+      }
+
+      // Preview before inserting
+      imgBox.innerHTML = `
+        <img class="img-preview-thumb" src="${result.url}" alt="Preview" />
+        <div class="img-preview-actions">
+          <button type="button" class="btn small" id="img-confirm">Insert image</button>
+          <button type="button" class="btn outline small" id="img-cancel">Cancel</button>
+        </div>`;
+      imgBox.hidden = false;
+
+      document.getElementById('img-confirm').onclick = () => {
+        const s = content.selectionStart;
+        const prefix = s > 0 && content.value[s - 1] !== '\n' ? '\n' : '';
+        content.setRangeText(`${prefix}![image](${result.url})\n`, s, content.selectionEnd, 'end');
+        content.focus();
+        content.dispatchEvent(new Event('input'));
+        imgBox.hidden = true;
+      };
+      document.getElementById('img-cancel').onclick = () => {
+        imgBox.hidden = true;
+      };
     }
 
     const actions = {
