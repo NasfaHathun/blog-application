@@ -10,25 +10,75 @@
 </head>
 <body>
   <div id="nav"></div>
+
   <section class="hero">
-    <h1>Share your stories with the world</h1>
-    <p>Read the latest posts or start writing your own.</p>
+    <div class="hero-inner">
+      <div>
+        
+        <h1>Share your stories <span class="accent">with the world</span></h1>
+        <p>A modern blogging platform to read, write and grow together.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#list"><span data-icon="compass"></span> Explore Blogs</a>
+          <a class="btn outline" href="register.html"><span data-icon="user-plus"></span> Get Started</a>
+        </div>
+      </div>
+      <img class="hero-img" src="images/hero.jpg" alt="Person writing a blog on a laptop" />
+    </div>
   </section>
+
   <main class="container">
-    <div id="blogs" class="grid"></div>
+    <div class="section-head"><span data-icon="file-text"></span> Latest Blogs <span id="count" class="muted"></span></div>
+    <div class="filters" id="filters"></div>
+    <div id="list" class="grid"></div>
   </main>
+
   <footer>© 2026 BlogSpace</footer>
+
   <script src="js/common.js"></script>
   <script>
-    (async () => {
-      const box = document.getElementById('blogs');
+    let activeCategory = 'All';
+    // Search term comes from the navbar search box (?q=...)
+    const searchTerm = (new URLSearchParams(location.search).get('q') || '').trim().toLowerCase();
+
+    function renderFilters() {
+      document.getElementById('filters').innerHTML = ['All', ...CATEGORIES]
+        .map((c) => `<button class="chip ${c === activeCategory ? 'active' : ''}" onclick="setCategory('${c}')">${c}</button>`)
+        .join('');
+    }
+
+    function matchesSearch(b) {
+      if (!searchTerm) return true;
+      return [b.title, b.content, b.category, b.authorName]
+        .some((v) => (v || '').toLowerCase().includes(searchTerm));
+    }
+
+    async function loadBlogs() {
+      const box = document.getElementById('list');
+      const count = document.getElementById('count');
+      const query = activeCategory === 'All' ? '' : '?category=' + encodeURIComponent(activeCategory);
       try {
-        const blogs = await api('/blogs');
-        box.innerHTML = blogs.length ? blogs.map((b) => blogCard(b)).join('') : '<p class="empty">No blogs yet. Be the first to write one!</p>';
+        const blogs = (await api('/blogs' + query)).filter(matchesSearch);
+        count.textContent = blogs.length + (blogs.length === 1 ? ' post' : ' posts');
+        box.innerHTML = blogs.length
+          ? blogs.map((b) => blogCard(b)).join('')
+          : `<div class="empty">
+               <span class="empty-ico" data-icon="search"></span>
+               <p>${searchTerm ? `No blogs match "${esc(searchTerm)}".` : 'No blogs in this category yet.'}</p>
+             </div>`;
+        hydrateIcons();
       } catch (e) {
-        box.innerHTML = '<p class="empty">Could not load blogs. Is the backend running?</p>';
+        box.innerHTML = '<div class="empty"><p>Could not load blogs. Is the backend running?</p></div>';
       }
-    })();
+    }
+
+    function setCategory(c) {
+      activeCategory = c;
+      renderFilters();
+      loadBlogs();
+    }
+
+    renderFilters();
+    loadBlogs();
   </script>
 </body>
 </html>
