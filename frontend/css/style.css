@@ -553,3 +553,67 @@ select:focus {
   text-align: center;
   justify-content: center;
 }
+/* ===== Rich text toolbar (Create Blog) ===== */
+.editor { margin-top: 0; }
+.toolbar {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 6px;
+  border: 1.5px solid var(--border);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: var(--bg);
+}
+.tool {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.tool:hover { background: rgba(159, 18, 57, 0.1); color: var(--brand); }
+.tool .icon { width: 16px; height: 16px; }
+.editor textarea { border-radius: 0 0 10px 10px; border-top: none; }
+.editor .input-group textarea { min-height: 260px; }
+.preview-tip { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+/* ===== Blog details page and formatted content ===== */
+.card-link { display: block; color: inherit; }
+.card-link:hover h3 { color: var(--brand); }
+.card-actions { padding: 0 22px 22px; }
+.narrow { max-width: 780px; }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin-bottom: 16px;
+}
+.back-link .icon { width: 16px; height: 16px; }
+.article { padding: 36px; }
+.article-title { font-size: 2rem; letter-spacing: -0.02em; line-height: 1.2; margin: 14px 0 10px; }
+.article-body { margin-top: 24px; font-size: 1.02rem; line-height: 1.8; }
+.article-body p { margin: 0 0 14px; }
+.article-body ul,
+.article-body ol { margin: 0 0 16px 24px; }
+.article-body li { margin-bottom: 6px; }
+.article-body strong { font-weight: 700; }
+.article-body em { font-style: italic; }
+.article-body a { color: var(--brand); text-decoration: underline; }
+.article-body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 18px 0;
+}
+@media (max-width: 600px) {
+  .article { padding: 24px 18px; }
+  .article-title { font-size: 1.6rem; }
+}
