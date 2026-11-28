@@ -204,7 +204,7 @@ function renderNav() {
         <a class="logo" href="index.html">${icon('feather')}<span>BlogSpace</span></a>
         <form class="nav-search" action="index.html" method="get">
           ${icon('search')}
-          <input type="search" name="q" placeholder="Search blogs..." value="${esc(q)}" />
+          <input type="search" name="q" placeholder="Search Blogs..." value="${esc(q)}" />
         </form>
         <nav class="nav-links">${links}${toggle}</nav>
       </div>
