@@ -634,3 +634,57 @@ select:focus {
   object-fit: cover;
 }
 .img-preview-actions { display: flex; gap: 8px; margin-top: 10px; }
+/* ===== Home page polish ===== */
+.hero {
+  background:
+    radial-gradient(circle at 85% 20%, rgba(159, 18, 57, 0.10), transparent 45%),
+    radial-gradient(circle at 10% 80%, rgba(159, 18, 57, 0.06), transparent 40%),
+    var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+.hero h1 {
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+}
+.hero-img {
+  transform: rotate(-1.5deg);
+  transition: transform 0.4s ease;
+}
+.hero-img:hover { transform: rotate(0deg) scale(1.01); }
+
+/* Section title with underline accent */
+.section-head {
+  font-size: 1.3rem;
+  font-weight: 600;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 22px;
+}
+.section-head .muted { margin-left: auto; font-weight: 400; }
+
+/* Filter chips: nicer hover and active */
+.chip {
+  transition: all 0.2s ease;
+}
+.chip:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(159, 18, 57, 0.12);
+}
+
+/* Blog cards: image zoom on hover */
+.grid .card { overflow: hidden; }
+.card-img { transition: transform 0.4s ease; }
+.grid .card:hover .card-img { transform: scale(1.04); }
+
+/* Card meta and badge */
+.card .meta { font-size: 0.82rem; }
+.card .badge { letter-spacing: 0.01em; }
+
+/* Empty state look */
+.empty {
+  padding: 48px 20px;
+  border-radius: 14px;
+}
+
+@media (max-width: 720px) {
+  .hero-img { transform: none; }
+}
