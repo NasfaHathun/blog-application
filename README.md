@@ -11,13 +11,14 @@ A responsive blog platform where users can register, log in, write blogs and man
 - Register and login with bcrypt password hashing
 - JWT authentication with protected routes
 - Delete own blogs only (ownership check)
+- Data stored in MongoDB Atlas
 
 ## Tech Stack
 
 - **Frontend:** HTML5, CSS3, JavaScript (ES6)
 - **Backend:** Node.js, Express.js
+- **Database:** MongoDB Atlas with Mongoose
 - **Auth:** JSON Web Token (JWT), bcryptjs
-- **Storage:** JSON file (`backend/data/db.json`), to be replaced by MongoDB in Module 3
 
 ## Run Locally
 
@@ -28,7 +29,12 @@ cp .env.example .env   # Windows: copy .env.example .env
 npm start
 ```
 
-Set `JWT_SECRET` in `backend/.env` to any long random string, then open http://localhost:5000
+In `backend/.env`, set:
+
+- `JWT_SECRET` to any long random string
+- `MONGODB_URI` to your MongoDB Atlas connection string
+
+Then open http://localhost:5000
 
 ## API Endpoints
 
@@ -51,8 +57,9 @@ blog-application/
 │   ├── js/
 │   └── images/
 └── backend/           # Express server
+    ├── models/        # User.js, Blog.js (Mongoose schemas)
     ├── routes/        # auth.js, blogs.js
     ├── middleware/    # auth.js (JWT check)
-    ├── utils/         # db.js (JSON storage)
+    ├── utils/         # db.js (MongoDB connection)
     └── server.js
 ```
