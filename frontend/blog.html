@@ -20,6 +20,7 @@
 
   <footer>© 2026 BlogSpace</footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
   <script src="js/common.js"></script>
   <script>
     (async () => {
@@ -34,10 +35,11 @@
         const b = await api('/blogs/' + encodeURIComponent(id));
         document.title = 'BlogSpace – ' + b.title;
         box.innerHTML = `
+          <img class="article-cover" src="${b.featuredImage || blogImage(b)}" alt="${esc(b.title)}" />
           <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
           <h1 class="article-title">${esc(b.title)}</h1>
           <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
-          <div class="article-body">${renderMarkdown(b.content)}</div>`;
+          <div class="article-body">${renderContent(b.content)}</div>`;
         hydrateIcons();
       } catch (e) {
         box.innerHTML = `<p>${esc(e.message)}</p>`;
