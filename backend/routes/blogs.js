@@ -48,8 +48,12 @@ router.get('/:id', async (req, res) => {
 // POST /api/blogs  (create)
 router.post('/', auth, async (req, res) => {
   try {
-    const { title, content, category } = req.body;
+    const { title, content, category, featuredImage } = req.body;
     if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
+    if (featuredImage && !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage))
+      return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
+    if (featuredImage && featuredImage.length > 3 * 1024 * 1024)
+      return res.status(400).json({ message: 'Featured image is too large (max 2 MB)' });
     if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
 
     const blog = await Blog.create({
@@ -58,6 +62,7 @@ router.post('/', auth, async (req, res) => {
       category,
       authorId: req.user.id,
       authorName: req.user.name,
+      featuredImage: featuredImage || '',
     });
     res.status(201).json(blog);
   } catch (err) {
