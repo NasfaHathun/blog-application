@@ -855,3 +855,246 @@ footer {
   .hero { padding: 28px 16px 24px; }
   .hero-img { max-height: 220px; }
 }
+/* ===== Featured image ===== */
+.article-cover {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin: 18px 0 0;
+}
+/* ===== Create Blog fixes ===== */
+
+/* Editor must have visible height and be clickable */
+#editor {
+  display: block;
+  min-height: 280px;
+  padding: 16px 18px;
+  outline: none;
+  line-height: 1.75;
+  font-size: 1rem;
+  color: var(--text);
+  background: var(--card);
+  cursor: text;
+  overflow-wrap: anywhere;
+}
+#editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+#editor ul, #editor ol { margin: 0 0 14px 24px; }
+#editor p, #editor div { margin: 0 0 10px; }
+#editor a { color: var(--brand); text-decoration: underline; }
+#editor img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+  margin: 14px 0;
+}
+
+/* Editor wrapper */
+.editor-box {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  overflow: hidden;
+}
+.editor-box .toolbar {
+  border: none;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.editor-box:focus-within { border-color: var(--brand); }
+.tool-text { font-weight: 700; font-size: 0.9rem; }
+
+/* Featured image file input */
+input[type="file"] {
+  padding: 9px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(159, 18, 57, 0.1);
+  color: var(--brand);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Hint text spacing */
+.preview-tip { margin-top: 8px; }
+/* Keep space for the left icon on the file input */
+.input-group input[type="file"] {
+  padding: 9px 12px 9px 42px;
+}
+/* ===== Image insert popup ===== */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+.modal[hidden] { display: none; }
+.modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.modal-head h3 { font-size: 1.1rem; }
+.modal-close {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--muted);
+  cursor: pointer;
+}
+.img-options { display: grid; gap: 10px; }
+.img-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  align-items: center;
+  text-align: left;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+.img-option:hover { border-color: var(--brand); }
+.img-option > span:first-child {
+  grid-row: span 2;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgba(159, 18, 57, 0.1);
+  color: var(--brand);
+}
+.img-option .icon { width: 18px; height: 18px; }
+.img-option small { color: var(--muted); font-size: 0.82rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#img-url-panel label { margin-top: 0; }
+/* Tip and counter on one line */
+.form-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.form-foot .preview-tip { margin: 0; }
+
+/* Modal option text */
+.opt-text { display: grid; gap: 2px; min-width: 0; }
+.opt-text strong { font-size: 0.95rem; }
+.opt-text small { display: block; font-size: 0.82rem; color: var(--muted); line-height: 1.4; }
+/* Delete button on the same row as the card's bottom edge */
+.card article, article.card { display: flex; flex-direction: column; }
+.grid > .card { display: flex; flex-direction: column; }
+.grid > .card > .card-link { flex: 1; display: flex; flex-direction: column; }
+.grid > .card .card-body { flex: 1; }
+.card-actions {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 22px 20px;
+  margin-top: auto;
+}
+/* Delete button uses the theme maroon */
+.btn.danger,
+.btn.danger:hover {
+  background: var(--brand);
+  color: #fff;
+}
+.btn.danger:hover {
+  background: var(--brand-dark);
+}
+/* Featured image file picker */
+.file-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+.file-box .file-ico { color: var(--muted); display: flex; }
+.file-box .file-ico .icon { width: 18px; height: 18px; }
+.file-btn {
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: rgba(159, 18, 57, 0.1);
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+/* Remove selected featured image */
+.file-clear {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.file-clear:hover { background: var(--brand); color: #fff; }
+/* Password show/hide button */
+.pw-wrap { position: relative; }
+.pw-wrap input[type="password"],
+.pw-wrap input[type="text"][data-pw] { padding-right: 42px; }
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.pw-toggle:hover { color: var(--brand); background: rgba(159, 18, 57, 0.08); }
+.pw-toggle .icon { width: 18px; height: 18px; }
