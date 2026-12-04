@@ -19,105 +19,163 @@
       </div>
     </div>
 
-    <form id="form" class="card form-card wide">
+    <form id="form" class="card form-card wide" novalidate>
       <label for="title">Title</label>
       <div class="input-group">
         <span class="icon-left" data-icon="type"></span>
-        <input id="title" type="text" maxlength="120" placeholder="Enter a catchy blog title" required />
+        <input id="title" type="text" maxlength="120" placeholder="Enter a catchy blog title" />
       </div>
 
       <label for="category">Category</label>
       <div class="input-group">
         <span class="icon-left" data-icon="tag"></span>
-        <select id="category" required>
+        <select id="category">
           <option value="">Select a category</option>
         </select>
       </div>
 
-      <label for="content">Content</label>
-      <div class="editor">
+      <label>Featured image</label>
+      <div class="file-box">
+        <span class="file-ico" data-icon="image"></span>
+        <label for="featured" class="file-btn">Choose image</label>
+        <span id="featured-name" class="file-name">No file chosen</span>
+        <button type="button" class="file-clear" id="featured-clear" title="Remove image" hidden>×</button>
+        <input id="featured" type="file" accept="image/*" hidden />
+      </div>
+      <div id="featured-preview" class="img-box" hidden></div>
+      
+
+      <label>Content</label>
+      <div class="editor-box">
         <div class="toolbar">
-          <button type="button" class="tool" data-action="bold" title="Bold"><span data-icon="bold"></span></button>
-          <button type="button" class="tool" data-action="italic" title="Italic"><span data-icon="italic"></span></button>
-          <button type="button" class="tool" data-action="list" title="Bullet list"><span data-icon="list"></span></button>
+          <button type="button" class="tool" data-cmd="bold" title="Bold"><span data-icon="bold"></span></button>
+          <button type="button" class="tool" data-cmd="italic" title="Italic"><span data-icon="italic"></span></button>
+          <button type="button" class="tool" data-cmd="insertUnorderedList" title="Bullet list"><span data-icon="list"></span></button>
+          <button type="button" class="tool tool-text" data-cmd="insertOrderedList" title="Numbered list">1.</button>
           <button type="button" class="tool" data-action="link" title="Insert link"><span data-icon="link"></span></button>
           <button type="button" class="tool" data-action="image" title="Insert image"><span data-icon="image"></span></button>
         </div>
-        <div class="input-group top">
-          <span class="icon-left" data-icon="align-left"></span>
-          <textarea id="content" maxlength="5000" placeholder="Write your story here..." required></textarea>
-        </div>
+        <div id="editor" contenteditable="true" data-placeholder="Write your story here..."></div>
       </div>
-      <div id="img-box" class="img-box" hidden></div>
-      <p class="preview-tip">Tip: use the toolbar buttons to format. Links and images must use https://</p>
-      <div class="form-foot"><span id="count">0 / 5000</span></div>
+
+      <div class="form-foot">
+        <span class="preview-tip">Select text and click a button to format. Image upload max 1 MB.</span>
+        <span id="count">0 / 5000</span>
+      </div>
 
       <button class="btn" type="submit"><span data-icon="send"></span> Publish Blog</button>
       <p id="msg" class="msg"></p>
     </form>
   </main>
 
+  <!-- Image insert popup -->
+  <div id="img-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Insert Image</h3>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
+      </div>
+
+<div id="img-options" class="img-options">
+  <button type="button" class="img-option" id="opt-upload">
+    <span data-icon="image"></span>
+    <div class="opt-text">
+      <strong>Upload from device</strong>
+      <small>Choose an image from your computer (max 1 MB)</small>
+    </div>
+  </button>
+  <button type="button" class="img-option" id="opt-url">
+    <span data-icon="link"></span>
+    <div class="opt-text">
+      <strong>Insert image URL</strong>
+      <small>Paste an https:// image link</small>
+    </div>
+  </button>
+</div>
+
+      <div id="img-url-panel" hidden>
+        <label for="img-url-input">Image URL</label>
+        <input id="img-url-input" type="url" placeholder="https://example.com/photo.jpg" />
+        <div class="modal-actions">
+          <button type="button" class="btn outline small" id="url-back">Back</button>
+          <button type="button" class="btn small" id="url-go">Check and insert</button>
+        </div>
+        <p id="url-msg" class="msg"></p>
+      </div>
+
+      <input id="img-file" type="file" accept="image/*" hidden />
+    </div>
+  </div>
+
   <footer>© 2026 BlogSpace</footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
   <script src="js/common.js"></script>
   <script>
     requireLogin();
 
+    const MAX = 5000;
+    const MAX_FEATURED_BYTES = 2 * 1024 * 1024;
+    const MAX_INLINE_BYTES = 1024 * 1024;
+
+    // Category dropdown
     const select = document.getElementById('category');
     CATEGORIES.forEach((c) => {
       select.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`);
     });
 
-    const content = document.getElementById('content');
+    // Editor
+    const editor = document.getElementById('editor');
     const count = document.getElementById('count');
-    content.addEventListener('input', () => {
-      count.textContent = `${content.value.length} / 5000`;
+    function textLength() {
+      return editor.innerText.trim().length;
+    }
+    function updateCount() {
+      count.textContent = `${textLength()} / ${MAX}`;
+    }
+    editor.addEventListener('input', updateCount);
+
+    // Paste as plain text
+    editor.addEventListener('paste', (e) => {
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
     });
 
-    // Insert markdown markers around the selected text
-    function wrapSelection(before, after, placeholder) {
-      const s = content.selectionStart, e = content.selectionEnd;
-      const selected = content.value.slice(s, e) || placeholder;
-      content.setRangeText(before + selected + after, s, e, 'end');
-      content.focus();
-      content.dispatchEvent(new Event('input'));
+    // Bold, italic, lists: mousedown keeps focus and selection in the editor
+    document.querySelectorAll('.tool[data-cmd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        editor.focus();
+        document.execCommand(btn.dataset.cmd);
+        updateCount();
+      });
+    });
+
+    // Remember the cursor position while a popup takes focus
+    let savedRange = null;
+    function saveSelection() {
+      const sel = window.getSelection();
+      savedRange = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    }
+    function restoreSelection() {
+      editor.focus();
+      if (!savedRange) return;
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
     }
 
-    // Add "- " at the start of the current line
-    function startBullet() {
-      const s = content.selectionStart;
-      const lineStart = content.value.lastIndexOf('\n', s - 1) + 1;
-      content.setRangeText('- ', lineStart, lineStart, 'end');
-      content.focus();
-      content.dispatchEvent(new Event('input'));
+    // Read a file as a data URL (used for uploads)
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the image file'));
+        reader.readAsDataURL(file);
+      });
     }
 
-    function insertLink() {
-      const text = prompt('Enter the text to show for the link (example: Read more)');
-      if (!text || !text.trim()) return;
-
-      const url = prompt('Enter the link address (must start with https://)');
-      if (!url) return;
-
-      let parsed;
-      try {
-        parsed = new URL(url.trim());
-      } catch {
-        return alert('This link is not a valid web address.');
-      }
-      if (parsed.protocol !== 'https:') {
-        return alert('The link must start with https://');
-      }
-
-      const markdown = `[${text.trim()}](${parsed.href})`;
-      const s = content.selectionStart;
-      const e = content.selectionEnd;
-      content.setRangeText(markdown, s, e, 'end');
-      content.focus();
-      content.dispatchEvent(new Event('input'));
-    }
-
-        // Validates the URL format and checks that the browser can load it as an image
+    // Check that a URL loads as an image in the browser
     function checkImageUrl(url) {
       return new Promise((resolve) => {
         let parsed;
@@ -129,89 +187,177 @@
         if (parsed.protocol !== 'https:') {
           return resolve({ ok: false, reason: 'The URL must start with https://' });
         }
-
         const img = new Image();
         const timer = setTimeout(() => {
           img.src = '';
           resolve({ ok: false, reason: 'The image took too long to load.' });
         }, 8000);
-
-        img.onload = () => {
-          clearTimeout(timer);
-          resolve({ ok: true, url });
-        };
-        img.onerror = () => {
-          clearTimeout(timer);
-          resolve({ ok: false, reason: 'This URL does not point to a loadable image.' });
-        };
-        img.src = url;
+        img.onload = () => { clearTimeout(timer); resolve({ ok: true, url: parsed.href }); };
+        img.onerror = () => { clearTimeout(timer); resolve({ ok: false, reason: 'This URL does not point to a loadable image.' }); };
+        img.src = parsed.href;
       });
     }
 
-    const imgBox = document.getElementById('img-box');
+    // Image popup
+    const modal = document.getElementById('img-modal');
+    const imgOptions = document.getElementById('img-options');
+    const urlPanel = document.getElementById('img-url-panel');
+    const urlInput = document.getElementById('img-url-input');
+    const urlMsg = document.getElementById('url-msg');
+    const imgFile = document.getElementById('img-file');
 
-    function showImageMessage(text, isError) {
-      imgBox.innerHTML = `<p class="${isError ? 'msg error' : 'msg'}">${text}</p>`;
-      imgBox.hidden = false;
+    function openImageModal() {
+      saveSelection();
+      urlMsg.textContent = '';
+      urlInput.value = '';
+      imgFile.value = '';
+      imgOptions.hidden = false;
+      urlPanel.hidden = true;
+      modal.hidden = false;
+    }
+    function closeImageModal() {
+      modal.hidden = true;
     }
 
-    async function insertImage() {
-      const raw = prompt('Enter image URL (must start with https://)');
+    // Insert an image (data URL or https URL) at the saved cursor position
+    function insertImageAtCursor(src) {
+      restoreSelection();
+      document.execCommand('insertImage', false, src);
+      updateCount();
+      closeImageModal();
+    }
+
+    document.querySelector('.tool[data-action="image"]').addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector('.tool[data-action="image"]').addEventListener('click', openImageModal);
+
+    document.getElementById('modal-close').addEventListener('click', closeImageModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeImageModal(); });
+
+    // Option 1: upload from device
+    document.getElementById('opt-upload').addEventListener('click', () => imgFile.click());
+
+    imgFile.addEventListener('change', async () => {
+      const file = imgFile.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Please choose an image file');
+        return;
+      }
+      if (file.size > MAX_INLINE_BYTES) {
+        alert('Image must be 1 MB or smaller');
+        return;
+      }
+      try {
+        const dataUrl = await readFileAsDataUrl(file);
+        insertImageAtCursor(dataUrl);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+
+    // Option 2: image URL
+    document.getElementById('opt-url').addEventListener('click', () => {
+      imgOptions.hidden = true;
+      urlPanel.hidden = false;
+      urlInput.focus();
+    });
+    document.getElementById('url-back').addEventListener('click', () => {
+      urlPanel.hidden = true;
+      imgOptions.hidden = false;
+    });
+    document.getElementById('url-go').addEventListener('click', async () => {
+      const raw = urlInput.value.trim();
+      if (!raw) { urlMsg.className = 'msg error'; urlMsg.textContent = 'Please paste an image URL'; return; }
+      urlMsg.className = 'msg'; urlMsg.textContent = 'Checking image…';
+      const result = await checkImageUrl(raw);
+      if (!result.ok) { urlMsg.className = 'msg error'; urlMsg.textContent = result.reason; return; }
+      insertImageAtCursor(result.url);
+    });
+
+    // Link button
+    document.querySelector('.tool[data-action="link"]').addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector('.tool[data-action="link"]').addEventListener('click', () => {
+      saveSelection();
+      if (!savedRange || savedRange.collapsed) {
+        return alert('Select some text first, then click the link button.');
+      }
+      const raw = prompt('Enter the link address (must start with https://)');
       if (!raw) return;
+      let parsed;
+      try {
+        parsed = new URL(raw.trim());
+      } catch {
+        return alert('This is not a valid web address.');
+      }
+      if (parsed.protocol !== 'https:') return alert('The link must start with https://');
+      restoreSelection();
+      document.execCommand('createLink', false, parsed.href);
+      updateCount();
+    });
 
-      showImageMessage('Checking image…', false);
-      const result = await checkImageUrl(raw.trim());
+        // Featured image: file input, name label, remove button and preview
+    const featuredInput = document.getElementById('featured');
+    const featuredName = document.getElementById('featured-name');
+    const featuredClear = document.getElementById('featured-clear');
+    const featuredPreview = document.getElementById('featured-preview');
 
-      if (!result.ok) {
-        showImageMessage(result.reason, true);
+    featuredInput.addEventListener('change', () => {
+      const file = featuredInput.files[0];
+      featuredPreview.hidden = true;
+      featuredPreview.innerHTML = '';
+
+      if (!file) {
+        featuredName.textContent = 'No file chosen';
+        featuredClear.hidden = true;
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        alert('Please choose an image file');
+        featuredInput.value = '';
+        featuredName.textContent = 'No file chosen';
+        featuredClear.hidden = true;
+        return;
+      }
+      if (file.size > MAX_FEATURED_BYTES) {
+        alert('Image must be 2 MB or smaller');
+        featuredInput.value = '';
+        featuredName.textContent = 'No file chosen';
+        featuredClear.hidden = true;
         return;
       }
 
-      // Preview before inserting
-      imgBox.innerHTML = `
-        <img class="img-preview-thumb" src="${result.url}" alt="Preview" />
-        <div class="img-preview-actions">
-          <button type="button" class="btn small" id="img-confirm">Insert image</button>
-          <button type="button" class="btn outline small" id="img-cancel">Cancel</button>
-        </div>`;
-      imgBox.hidden = false;
-
-      document.getElementById('img-confirm').onclick = () => {
-        const s = content.selectionStart;
-        const prefix = s > 0 && content.value[s - 1] !== '\n' ? '\n' : '';
-        content.setRangeText(`${prefix}![image](${result.url})\n`, s, content.selectionEnd, 'end');
-        content.focus();
-        content.dispatchEvent(new Event('input'));
-        imgBox.hidden = true;
-      };
-      document.getElementById('img-cancel').onclick = () => {
-        imgBox.hidden = true;
-      };
-    }
-
-    const actions = {
-      bold: () => wrapSelection('**', '**', 'bold text'),
-      italic: () => wrapSelection('*', '*', 'italic text'),
-      list: startBullet,
-      link: insertLink,
-      image: insertImage,
-    };
-    document.querySelectorAll('.tool').forEach((btn) => {
-      btn.addEventListener('click', () => actions[btn.dataset.action]());
+      featuredName.textContent = file.name;
+      featuredClear.hidden = false;
+      featuredPreview.innerHTML = `<img class="img-preview-thumb" src="${URL.createObjectURL(file)}" alt="Featured preview" />`;
+      featuredPreview.hidden = false;
     });
 
+    featuredClear.addEventListener('click', () => {
+      featuredInput.value = '';
+      featuredName.textContent = 'No file chosen';
+      featuredClear.hidden = true;
+      featuredPreview.hidden = true;
+      featuredPreview.innerHTML = '';
+    });
+
+    // Publish
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('msg');
+      const title = document.getElementById('title').value.trim();
+
+      if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
+      if (!select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
+      if (!textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required'; return; }
+      if (textLength() > MAX) { msg.className = 'msg error'; msg.textContent = `Content must be ${MAX} characters or less`; return; }
+
       msg.className = 'msg'; msg.textContent = 'Publishing…';
       try {
+        const file = featuredInput.files[0];
+        const featuredImage = file ? await readFileAsDataUrl(file) : '';
         await api('/blogs', {
           method: 'POST',
-          body: JSON.stringify({
-            title: document.getElementById('title').value,
-            category: select.value,
-            content: content.value,
-          }),
+          body: JSON.stringify({ title, category: select.value, content: editor.innerHTML, featuredImage }),
         });
         location.href = 'dashboard.html';
       } catch (err) {
