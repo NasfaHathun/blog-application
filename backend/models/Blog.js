@@ -7,6 +7,7 @@ const blogSchema = new mongoose.Schema(
     category: { type: String, default: 'Other' },
     authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     authorName: { type: String, required: true },
+    featuredImage: { type: String, default: '' },
   },
   {
     timestamps: true,
