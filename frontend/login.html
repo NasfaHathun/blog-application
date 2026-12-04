@@ -48,8 +48,10 @@
     </div>
   </main>
 
+  
   <script src="js/common.js"></script>
   <script>
+    document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('msg');
