@@ -71,6 +71,39 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
+// PUT /api/blogs/:id  (only the owner can edit)
+router.put('/:id', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).json({ message: 'Blog not found' });
+
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+    if (blog.authorId.toString() !== req.user.id)
+      return res.status(403).json({ message: 'Not allowed' });
+
+    const { title, content, category, featuredImage } = req.body;
+    if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
+    if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
+
+    if (featuredImage !== undefined && featuredImage !== '' &&
+        !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage)) {
+      return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
+    }
+
+    blog.title = title.trim();
+    blog.content = content.trim();
+    blog.category = category;
+    if (featuredImage !== undefined) blog.featuredImage = featuredImage;
+
+    await blog.save();
+    res.json(blog);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not update blog' });
+  }
+});
+
 // DELETE /api/blogs/:id  (only the owner)
 router.delete('/:id', auth, async (req, res) => {
   try {
