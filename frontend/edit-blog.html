@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Edit Blog</title>
+</head>
+<body>
+  <div id="nav"></div>
+
+  <main class="container">
+    <div class="page-head page-head-center">
+      <div>
+        <h1>Edit your blog</h1>
+        <p class="muted">Update your post and save the changes.</p>
+      </div>
+    </div>
+
+    <form id="form" class="card form-card wide" novalidate>
+      <label for="title">Title</label>
+      <div class="input-group">
+        <span class="icon-left" data-icon="type"></span>
+        <input id="title" type="text" maxlength="120" />
+      </div>
+
+      <label for="category">Category</label>
+      <div class="input-group">
+        <span class="icon-left" data-icon="tag"></span>
+        <select id="category">
+          <option value="">Select a category</option>
+        </select>
+      </div>
+
+      <label>Featured image</label>
+      <div class="file-box">
+        <span class="file-ico" data-icon="image"></span>
+        <label for="featured" class="file-btn">Choose new image</label>
+        <span id="featured-name" class="file-name">Keep current image</span>
+        <button type="button" class="file-clear" id="featured-clear" title="Remove image" hidden>×</button>
+        <input id="featured" type="file" accept="image/*" hidden />
+      </div>
+      <div id="featured-preview" class="img-box" hidden></div>
+
+      <label>Content</label>
+      <div class="editor-box">
+        <div class="toolbar">
+          <button type="button" class="tool" data-cmd="bold" title="Bold"><span data-icon="bold"></span></button>
+          <button type="button" class="tool" data-cmd="italic" title="Italic"><span data-icon="italic"></span></button>
+          <button type="button" class="tool" data-cmd="insertUnorderedList" title="Bullet list"><span data-icon="list"></span></button>
+          <button type="button" class="tool tool-text" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+        </div>
+        <div id="editor" contenteditable="true"></div>
+      </div>
+
+      <div class="form-foot">
+        <span class="preview-tip">Select text and click a button to format.</span>
+        <span id="count">0 / 5000</span>
+      </div>
+
+      <button class="btn" type="submit"><span data-icon="send"></span> Save Changes</button>
+      <p id="msg" class="msg"></p>
+    </form>
+  </main>
+
+  <footer>© 2026 BlogSpace</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    requireLogin();
+
+    const MAX = 5000;
+    const MAX_FEATURED_BYTES = 2 * 1024 * 1024;
+    const id = new URLSearchParams(location.search).get('id');
+    if (!id) location.href = 'dashboard.html';
+
+    const select = document.getElementById('category');
+    CATEGORIES.forEach((c) => {
+      select.insertAdjacentHTML('beforeend', `<option value="${c}">${c}</option>`);
+    });
+
+    const editor = document.getElementById('editor');
+    const count = document.getElementById('count');
+    const titleInput = document.getElementById('title');
+    const msg = document.getElementById('msg');
+
+    function textLength() {
+      return editor.innerText.trim().length;
+    }
+    function updateCount() {
+      count.textContent = `${textLength()} / ${MAX}`;
+    }
+    editor.addEventListener('input', updateCount);
+
+    editor.addEventListener('paste', (e) => {
+      e.preventDefault();
+      document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+    });
+
+    document.querySelectorAll('.tool[data-cmd]').forEach((btn) => {
+      btn.addEventListener('mousedown', (e) => e.preventDefault());
+      btn.addEventListener('click', () => {
+        editor.focus();
+        document.execCommand(btn.dataset.cmd);
+        updateCount();
+      });
+    });
+
+    // Featured image: keep the current one unless a new file is chosen
+    let currentFeatured = '';
+    let newFeatured = null;
+    const featuredInput = document.getElementById('featured');
+    const featuredName = document.getElementById('featured-name');
+    const featuredClear = document.getElementById('featured-clear');
+    const featuredPreview = document.getElementById('featured-preview');
+
+    featuredInput.addEventListener('change', () => {
+      const file = featuredInput.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > MAX_FEATURED_BYTES) {
+        alert('Please choose an image file of 2 MB or smaller');
+        featuredInput.value = '';
+        return;
+      }
+      newFeatured = file;
+      featuredName.textContent = file.name;
+      featuredClear.hidden = false;
+      featuredPreview.innerHTML = `<img class="img-preview-thumb" src="${URL.createObjectURL(file)}" alt="Preview" />`;
+      featuredPreview.hidden = false;
+    });
+
+    featuredClear.addEventListener('click', () => {
+      featuredInput.value = '';
+      newFeatured = null;
+      currentFeatured = '';
+      featuredName.textContent = 'Image removed';
+      featuredClear.hidden = true;
+      featuredPreview.hidden = true;
+      featuredPreview.innerHTML = '';
+    });
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the image file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Load the existing blog into the form
+    (async () => {
+      try {
+        const b = await api('/blogs/' + encodeURIComponent(id));
+        if (getUser()?.id !== b.authorId && getUser()?.name !== b.authorName) {
+          location.href = 'dashboard.html';
+          return;
+        }
+        titleInput.value = b.title;
+        select.value = b.category || '';
+        editor.innerHTML = /<\/?[a-z][\s\S]*>/i.test(b.content) ? DOMPurify.sanitize(b.content) : renderMarkdown(b.content);
+        currentFeatured = b.featuredImage || '';
+        if (currentFeatured) {
+          featuredName.textContent = 'Current image';
+          featuredClear.hidden = false;
+          featuredPreview.innerHTML = `<img class="img-preview-thumb" src="${currentFeatured}" alt="Current image" />`;
+          featuredPreview.hidden = false;
+        }
+        updateCount();
+      } catch (e) {
+        msg.className = 'msg error'; msg.textContent = e.message;
+      }
+    })();
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = titleInput.value.trim();
+      if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
+      if (!select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
+      if (!textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required'; return; }
+      if (textLength() > MAX) { msg.className = 'msg error'; msg.textContent = `Content must be ${MAX} characters or less`; return; }
+
+      msg.className = 'msg'; msg.textContent = 'Saving…';
+      try {
+        let featuredImage = currentFeatured;
+        if (newFeatured) featuredImage = await readFileAsDataUrl(newFeatured);
+
+        await api('/blogs/' + encodeURIComponent(id), {
+          method: 'PUT',
+          body: JSON.stringify({ title, category: select.value, content: editor.innerHTML, featuredImage }),
+        });
+        location.href = 'dashboard.html';
+      } catch (err) {
+        msg.className = 'msg error'; msg.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
