@@ -108,6 +108,22 @@
   </div>
 
   <footer>© 2026 BlogSpace</footer>
+  <!-- Link insert popup -->
+<div id="link-modal" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Insert Link</h3>
+      <button type="button" class="modal-close" id="link-close" aria-label="Close">×</button>
+    </div>
+    <label for="link-url-input">Link address</label>
+    <input id="link-url-input" type="url" placeholder="https://example.com" />
+    <p id="link-msg" class="msg"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn outline small" id="link-cancel">Cancel</button>
+      <button type="button" class="btn small" id="link-ok">Insert link</button>
+    </div>
+  </div>
+</div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
   <script src="js/common.js"></script>
@@ -274,25 +290,64 @@
       insertImageAtCursor(result.url);
     });
 
-    // Link button
+        // Small notice shown on the page (no browser alert box)
+    function showNotice(text) {
+      const note = document.createElement('div');
+      note.className = 'notice';
+      note.textContent = text;
+      document.body.appendChild(note);
+      setTimeout(() => note.classList.add('show'), 10);
+      setTimeout(() => {
+        note.classList.remove('show');
+        setTimeout(() => note.remove(), 300);
+      }, 2800);
+    }
+    
+    // Link popup
+    const linkModal = document.getElementById('link-modal');
+    const linkInput = document.getElementById('link-url-input');
+    const linkMsg = document.getElementById('link-msg');
+
+    function closeLinkModal() {
+      linkModal.hidden = true;
+    }
+
     document.querySelector('.tool[data-action="link"]').addEventListener('mousedown', (e) => e.preventDefault());
     document.querySelector('.tool[data-action="link"]').addEventListener('click', () => {
       saveSelection();
-      if (!savedRange || savedRange.collapsed) {
-        return alert('Select some text first, then click the link button.');
+        if (!savedRange || savedRange.collapsed) {
+            showNotice('Select some text in the content first, then click the link button.');
+        return;
       }
-      const raw = prompt('Enter the link address (must start with https://)');
-      if (!raw) return;
+      linkInput.value = '';
+      linkMsg.textContent = '';
+      linkModal.hidden = false;
+      linkInput.focus();
+    });
+
+    document.getElementById('link-close').addEventListener('click', closeLinkModal);
+    document.getElementById('link-cancel').addEventListener('click', closeLinkModal);
+    linkModal.addEventListener('click', (e) => { if (e.target === linkModal) closeLinkModal(); });
+
+    document.getElementById('link-ok').addEventListener('click', () => {
+      const raw = linkInput.value.trim();
       let parsed;
       try {
-        parsed = new URL(raw.trim());
+        parsed = new URL(raw);
       } catch {
-        return alert('This is not a valid web address.');
+        linkMsg.className = 'msg error';
+        linkMsg.textContent = 'This is not a valid web address.';
+        return;
       }
-      if (parsed.protocol !== 'https:') return alert('The link must start with https://');
+      if (parsed.protocol !== 'https:') {
+        linkMsg.className = 'msg error';
+        linkMsg.textContent = 'The link must start with https://';
+        return;
+      }
       restoreSelection();
       document.execCommand('createLink', false, parsed.href);
       updateCount();
+      closeLinkModal();
     });
 
         // Featured image: file input, name label, remove button and preview
