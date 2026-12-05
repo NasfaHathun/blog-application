@@ -1098,3 +1098,9 @@ input[type="file"]::file-selector-button {
 }
 .pw-toggle:hover { color: var(--brand); background: rgba(159, 18, 57, 0.08); }
 .pw-toggle .icon { width: 18px; height: 18px; }
+/* Space between Edit and Delete buttons */
+.card-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
