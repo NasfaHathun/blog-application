@@ -25,28 +25,9 @@
         <div class="stat-ico"><span data-icon="file-text"></span></div>
         <div><b id="total">0</b><small>Total Blogs</small></div>
       </div>
-      <div class="stat-card">
-        <div class="stat-ico"><span data-icon="tag"></span></div>
-        <div><b id="cats">0</b><small>Categories Used</small></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-ico"><span data-icon="calendar"></span></div>
-        <div><b id="latest" style="font-size:1.1rem">—</b><small>Latest Post</small></div>
-      </div>
     </div>
 
-    <div class="quick-grid">
-      <a class="quick" href="create-blog.html">
-        <span data-icon="plus-circle"></span>
-        <div><strong>Write a blog</strong><small>Share a new story</small></div>
-      </a>
-      <a class="quick" href="index.html">
-        <span data-icon="compass"></span>
-        <div><strong>Explore blogs</strong><small>Read what others wrote</small></div>
-      </a>
-    </div>
-
-    <h2 class="section-head"><span data-icon="file-text"></span> My Blogs</h2>
+    <h2 class="section-head"><span data-icon="file-text"></span> My Blogs <span id="blog-count" class="muted"></span></h2>
     <div id="blogs" class="grid"></div>
   </main>
 
@@ -61,10 +42,10 @@
       const box = document.getElementById('blogs');
       try {
         const blogs = await api('/blogs/mine');
+
         document.getElementById('total').textContent = blogs.length;
-        document.getElementById('cats').textContent =
-          new Set(blogs.map((b) => b.category || 'Other')).size;
-        document.getElementById('latest').textContent = blogs[0] ? fmtDate(blogs[0].createdAt) : '—';
+        document.getElementById('blog-count').textContent =
+          blogs.length + (blogs.length === 1 ? ' post' : ' posts');
 
         box.innerHTML = blogs.length
           ? blogs.map((b) => blogCard(b, true)).join('')
