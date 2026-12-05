@@ -1118,3 +1118,41 @@ input[type="file"]::file-selector-button {
   border-color: var(--brand-dark);
   color: #fff;
 }
+/* Delete confirmation popup */
+.confirm-card { max-width: 380px; text-align: center; }
+.confirm-card h3 { font-size: 1.15rem; margin: 6px 0 4px; }
+.confirm-card p { margin: 0; font-size: 0.92rem; }
+.confirm-ico {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 8px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(159, 18, 57, 0.1);
+  color: var(--brand);
+}
+.confirm-ico .icon { width: 24px; height: 24px; }
+.confirm-card .modal-actions { justify-content: center; }
+/* Toast notice */
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translate(-50%, 20px);
+  max-width: 90vw;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 500;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.25);
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  z-index: 200;
+}
+.notice.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
