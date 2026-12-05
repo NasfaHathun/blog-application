@@ -31,6 +31,18 @@
     <div id="blogs" class="grid"></div>
   </main>
 
+  <!-- Delete confirmation popup -->
+<div id="confirm-modal" class="modal" hidden>
+  <div class="modal-card confirm-card">
+    <div class="confirm-ico" data-icon="trash"></div>
+    <h3>Delete this blog?</h3>
+    <p class="muted">Are you sure? Once deleted, this post is gone for good.</p>
+    <div class="modal-actions">
+      <button type="button" class="btn outline small" id="confirm-no">Cancel</button>
+      <button type="button" class="btn danger small" id="confirm-yes">Delete</button>
+    </div>
+  </div>
+</div>
   <footer>© 2026 BlogSpace</footer>
 
   <script src="js/common.js"></script>
@@ -61,15 +73,35 @@
       }
     }
 
-    async function deleteBlog(id) {
-      if (!confirm('Delete this blog?')) return;
+        let pendingDeleteId = null;
+    const confirmModal = document.getElementById('confirm-modal');
+
+    function deleteBlog(id) {
+      pendingDeleteId = id;
+      confirmModal.hidden = false;
+    }
+
+    document.getElementById('confirm-no').addEventListener('click', () => {
+      confirmModal.hidden = true;
+      pendingDeleteId = null;
+    });
+
+    document.getElementById('confirm-yes').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
       try {
-        await api('/blogs/' + id, { method: 'DELETE' });
+        await api('/blogs/' + pendingDeleteId, { method: 'DELETE' });
+        confirmModal.hidden = true;
+        pendingDeleteId = null;
         load();
       } catch (e) {
+        confirmModal.hidden = true;
         alert(e.message);
       }
-    }
+    });
+
+    confirmModal.addEventListener('click', (e) => {
+      if (e.target === confirmModal) confirmModal.hidden = true;
+    });
 
     load();
   </script>
