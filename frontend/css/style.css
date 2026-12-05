@@ -1104,3 +1104,17 @@ input[type="file"]::file-selector-button {
   gap: 10px;
   flex-wrap: wrap;
 }
+/* Dark mode: Edit and Delete buttons use the same maroon */
+:root[data-theme="dark"] .btn.danger,
+:root[data-theme="dark"] .card-actions .btn.outline {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(190, 18, 60, 0.3);
+}
+:root[data-theme="dark"] .btn.danger:hover,
+:root[data-theme="dark"] .card-actions .btn.outline:hover {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #fff;
+}
