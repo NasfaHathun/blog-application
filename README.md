@@ -7,15 +7,17 @@ A responsive blog platform where users can register, log in, write blogs and man
 - Responsive multi-page frontend (Home, Login, Register, Dashboard, Create Blog, Blog Details)
 - Light and dark mode with theme toggle
 - Search and category filters
-- Markdown-style formatting (bold, italic, lists, links, images)
+- Rich text editor (bold, italic, lists, links, images)
+- Featured image upload per blog
 - Register and login with bcrypt password hashing
+- Show/hide password toggle
 - JWT authentication with protected routes
 - Delete own blogs only (ownership check)
 - Data stored in MongoDB Atlas
 
 ## Tech Stack
 
-- **Frontend:** HTML5, CSS3, JavaScript (ES6)
+- **Frontend:** HTML5, CSS3, JavaScript (ES6), DOMPurify
 - **Backend:** Node.js, Express.js
 - **Database:** MongoDB Atlas with Mongoose
 - **Auth:** JSON Web Token (JWT), bcryptjs
@@ -32,7 +34,7 @@ npm start
 In `backend/.env`, set:
 
 - `JWT_SECRET` to any long random string
-- `MONGODB_URI` to your MongoDB Atlas connection string
+- `MONGODB_URI` to your MongoDB Atlas connection string (Atlas → Connect → Drivers)
 
 Then open http://localhost:5000
 
@@ -61,5 +63,6 @@ blog-application/
     ├── routes/        # auth.js, blogs.js
     ├── middleware/    # auth.js (JWT check)
     ├── utils/         # db.js (MongoDB connection)
+    ├── .env.example   # Environment variable template
     └── server.js
 ```
