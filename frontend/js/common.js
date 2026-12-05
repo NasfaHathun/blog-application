@@ -170,7 +170,7 @@ function blogCard(b, withDelete = false) {
           <p>${esc(plainPreview(b.content))}</p>
         </div>
       </a>
-      ${withDelete ? `<div class="card-actions"><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
+          ${withDelete ? `<div class="card-actions"><a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('file-text')} Edit</a><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
     </article>`;
 }
 // ---- Theme (light / dark) ----
