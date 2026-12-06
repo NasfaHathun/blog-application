@@ -5,10 +5,12 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     password: { type: String, required: true },
+    bio: { type: String, default: '' },
+    avatar: { type: String, default: '' },
+    cover: { type: String, default: '' },
   },
   {
     timestamps: true,
-    // Send "id" instead of "_id" to the frontend, and never send the password hash
     toJSON: {
       transform: (doc, ret) => {
         ret.id = ret._id.toString();
