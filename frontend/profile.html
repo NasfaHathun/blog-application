@@ -228,7 +228,7 @@
       try {
         render(await api('/auth/me'));
       } catch (e) {
-        if (/token|login/i.test(e.message)) return logout();
+        if (/token|login/i.test(e.message)) { localStorage.clear(); location.href = 'login.html'; return; }
         setPageMsg(e.message, true);
       }
     }
