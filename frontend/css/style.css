@@ -1156,3 +1156,876 @@ input[type="file"]::file-selector-button {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+/* ===== Profile page ===== */
+.profile-card { margin-bottom: 24px; }
+.profile-top { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
+.avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-size: 1.6rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.profile-name { font-size: 1.3rem; margin: 0 0 2px; }
+.profile-stats { display: flex; gap: 32px; border-top: 1px solid var(--border); padding-top: 18px; }
+.profile-stats b { display: block; font-size: 1.4rem; color: var(--brand); }
+.profile-stats small { color: var(--muted); font-size: 0.85rem; }
+/* ===== Profile card (reference style) ===== */
+.profile-card {
+  padding: 0;
+  overflow: hidden;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.profile-cover {
+  height: 150px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.18), transparent 40%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+}
+.profile-body {
+  position: relative;
+  padding: 0 24px 26px;
+}
+.profile-body .avatar {
+  width: 96px;
+  height: 96px;
+  margin: -48px auto 12px;
+  border: 4px solid var(--card);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+  font-size: 2.2rem;
+}
+.profile-name { font-size: 1.4rem; margin: 0 0 4px; }
+.profile-body .muted { font-size: 0.92rem; }
+.profile-stats {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.profile-stats b { display: block; font-size: 1.4rem; color: var(--brand); }
+.profile-stats small { color: var(--muted); font-size: 0.85rem; }
+/* ===== Profile page (edit mode) ===== */
+/* Keep the HTML hidden attribute working even on styled elements */
+.profile-body [hidden] { display: none !important; }
+
+.profile-card { padding: 0; overflow: hidden; margin-bottom: 24px; text-align: center; }
+.profile-cover {
+  height: 150px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.18), transparent 40%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+}
+.profile-body { position: relative; padding: 0 24px 26px; }
+
+.avatar-wrap { position: relative; width: 96px; height: 96px; margin: -48px auto 12px; }
+.avatar-wrap .avatar,
+.avatar-img {
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  border-radius: 50%;
+  border: 4px solid var(--card);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+  object-fit: cover;
+}
+.avatar-wrap .avatar {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+.avatar-img { position: absolute; inset: 0; }
+.avatar-edit {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  border: 2px solid var(--card);
+  cursor: pointer;
+}
+.avatar-edit .icon { width: 15px; height: 15px; }
+body.editing .avatar-edit { display: grid; }
+
+.profile-name { font-size: 1.4rem; margin: 0 0 4px; }
+.profile-body .muted { font-size: 0.92rem; }
+.profile-stats {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.profile-stats b { display: block; font-size: 1.4rem; color: var(--brand); }
+.profile-stats small { color: var(--muted); font-size: 0.85rem; }
+
+/* Account details form */
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.details-head .section-head { margin: 0; border: none; padding: 0; }
+.detail-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.detail-label { color: var(--muted); font-size: 0.9rem; font-weight: 500; }
+.detail-value { font-size: 0.98rem; word-break: break-all; }
+.detail-row .input-group { margin: 0; }
+.detail-row input { margin: 0; }
+
+/* View mode vs edit mode */
+.edit-only { display: none; }
+body.editing .edit-only { display: block; }
+body.editing .view-only { display: none; }
+body.editing .view-only-block { display: none; }
+.edit-actions { display: none; }
+body.editing .edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+/* ===== Profile page v3 + navbar avatar ===== */
+
+/* Navbar avatar circle */
+.nav-avatar-link { display: inline-flex; padding: 0; border-radius: 50%; }
+.nav-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  border: 2px solid var(--brand);
+}
+.nav-avatar-initial {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  border-color: var(--card);
+}
+.nav-avatar-link:hover .nav-avatar { box-shadow: 0 0 0 3px rgba(159, 18, 57, 0.15); }
+
+/* Profile card */
+.profile-body [hidden] { display: none !important; }
+.profile-card { padding: 0; overflow: hidden; margin-bottom: 24px; text-align: center; }
+.profile-cover {
+  height: 170px;
+  background-size: cover;
+  background-position: center;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.18), transparent 40%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+}
+.profile-body { position: relative; padding: 0 24px 26px; }
+.avatar-wrap { position: relative; width: 104px; height: 104px; margin: -52px auto 12px; }
+.avatar-wrap .avatar,
+.avatar-img {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: 4px solid var(--card);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+  box-sizing: border-box;
+}
+.avatar-wrap .avatar {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+.avatar-img { position: absolute; inset: 0; object-fit: cover; }
+.profile-name { font-size: 1.4rem; margin: 0 0 4px; }
+.profile-body > .muted { font-size: 0.92rem; }
+.profile-stats {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.profile-stats b { display: block; font-size: 1.4rem; color: var(--brand); }
+.profile-stats small { color: var(--muted); font-size: 0.85rem; }
+
+/* Account details */
+.details-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.details-head .section-head { margin: 0; border: none; padding: 0; }
+.detail-row {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.detail-label { color: var(--muted); font-size: 0.9rem; font-weight: 500; padding-top: 6px; }
+.detail-value { font-size: 0.98rem; margin: 0; padding-top: 6px; word-break: break-word; }
+.detail-row .input-group { margin: 0; }
+.detail-row textarea { min-height: 120px; margin: 0; }
+.small-note { font-size: 0.8rem; color: var(--muted); }
+.bio-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.email-note { margin: 8px 0 0; }
+.file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* View mode vs edit mode */
+.edit-only { display: none; }
+body.editing .edit-only { display: block; }
+body.editing .file-actions { display: flex; }
+body.editing .view-only { display: none; }
+.edit-actions { display: none; }
+body.editing .edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 600px) {
+  .detail-row { grid-template-columns: 1fr; gap: 4px; }
+  .detail-label { padding-top: 0; }
+  .detail-value { padding-top: 0; }
+}
+/* ===== Profile v4: camera icon, About card, read-only email ===== */
+.avatar-edit {
+  position: absolute;
+  right: 2px;
+  bottom: 6px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  border: 2px solid var(--card);
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.15s ease;
+}
+.avatar-edit:hover { transform: scale(1.08); }
+.avatar-edit .icon { width: 16px; height: 16px; }
+
+.about-card { margin-bottom: 24px; }
+.about-card .details-head { margin-bottom: 12px; }
+.about-text {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.98rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.about-card textarea { min-height: 130px; margin: 0; }
+.about-card .edit-only label { margin-top: 14px; }
+.about-card .file-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.about-card .edit-actions { display: none; }
+body.editing .about-card .edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+/* ===== Profile v5: modal edit ===== */
+
+/* Profile header */
+.pf-hero { text-align: center; padding: 34px 24px 26px; margin-bottom: 20px; }
+.pf-avatar-wrap { position: relative; width: 130px; height: 130px; margin: 0 auto 16px; }
+.pf-avatar,
+.pf-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 4px solid var(--card);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
+  object-fit: cover;
+  margin: 0;
+}
+.pf-avatar {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-size: 3rem;
+  font-weight: 700;
+}
+.pf-avatar-img { position: absolute; inset: 0; }
+.pf-avatar[hidden],
+.pf-avatar-img[hidden] { display: none !important; }
+
+.pf-camera {
+  position: absolute;
+  right: 4px;
+  bottom: 6px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid var(--card);
+  background: var(--brand);
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.pf-camera:hover { transform: scale(1.08); }
+.pf-camera .icon { width: 16px; height: 16px; }
+
+.pf-name { font-size: 1.5rem; margin: 0 0 8px; }
+.pf-meta {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.pf-meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.pf-meta .icon { width: 15px; height: 15px; }
+
+.pf-stats {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.pf-stats div { text-align: center; }
+.pf-stats b { display: block; font-size: 1.4rem; color: var(--brand); }
+.pf-stats small { color: var(--muted); font-size: 0.85rem; }
+
+/* About card */
+.pf-about { padding: 24px 26px; margin-bottom: 20px; }
+.pf-about-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.pf-about-head h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.05rem; }
+.pf-about-head .icon { width: 18px; height: 18px; color: var(--brand); }
+.pf-bio { margin: 0; line-height: 1.75; white-space: pre-wrap; word-break: break-word; }
+.pf-bio-empty { color: var(--muted); font-style: italic; }
+
+/* Edit Profile modal */
+.pf-modal-card { max-width: 680px; max-height: 92vh; overflow-y: auto; }
+.pf-modal-title { display: flex; align-items: center; gap: 12px; }
+.pf-modal-title h3 { margin: 0; font-size: 1.2rem; }
+.pf-modal-title p { margin: 2px 0 0; font-size: 0.85rem; }
+.pf-modal-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--brand);
+  color: #fff;
+  flex-shrink: 0;
+}
+.pf-modal-ico .icon { width: 20px; height: 20px; }
+
+.pf-edit-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 28px;
+  margin-top: 20px;
+  align-items: start;
+}
+.pf-edit-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.pf-edit-left .pf-avatar-wrap { width: 150px; height: 150px; margin: 0; }
+.pf-edit-left .pf-avatar,
+.pf-edit-left .pf-avatar-img { font-size: 3.6rem; }
+.pf-edit-left .pf-camera { right: 6px; bottom: 8px; }
+.pf-change-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; cursor: pointer; }
+.pf-change-btn .icon { width: 16px; height: 16px; }
+.pf-remove {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.pf-edit-left .small-note { text-align: center; }
+
+.pf-edit-right > label { margin: 14px 0 6px; }
+.pf-edit-right > label:first-child { margin-top: 0; }
+.pf-edit-right .input-group { margin: 0; }
+.pf-edit-right textarea { min-height: 150px; margin: 0; }
+
+.pf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.bio-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.small-note { font-size: 0.8rem; color: var(--muted); }
+
+@media (max-width: 640px) {
+  .pf-edit-grid { grid-template-columns: 1fr; }
+  .pf-edit-left { order: -1; }
+}
+/* ===== Profile v6: cover banner, header button, attractive cards ===== */
+
+/* Page header with Edit button on the right */
+.pf-page-head { align-items: center; }
+.pf-page-head .btn { padding: 10px 18px; }
+
+/* Hero card with gradient cover banner */
+.pf-hero {
+  position: relative;
+  overflow: visible;
+  padding: 0 24px 28px;
+}
+.pf-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 140px;
+  border-radius: 16px 16px 0 0;
+  background:
+    radial-gradient(circle at 15% 40%, rgba(255, 255, 255, 0.2), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(255, 255, 255, 0.12), transparent 40%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+}
+.pf-hero > * { position: relative; }
+.pf-hero .pf-avatar-wrap { margin: 70px auto 16px; z-index: 1; }
+.pf-hero .pf-camera { z-index: 3; }
+
+/* Stats as tinted tiles, like the reference */
+.pf-stats {
+  justify-content: center;
+  border-top: none;
+  margin-top: 24px;
+  padding-top: 0;
+}
+.pf-stats > div {
+  min-width: 150px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: rgba(159, 18, 57, 0.06);
+  border: 1px solid rgba(159, 18, 57, 0.12);
+}
+
+/* About card: bio in a soft tinted box */
+.pf-about { padding: 22px 24px; }
+.pf-about-head h3 { font-size: 1.1rem; }
+.pf-bio {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: rgba(159, 18, 57, 0.05);
+  border: 1px solid rgba(159, 18, 57, 0.1);
+  font-size: 1rem;
+}
+.pf-bio-empty { font-style: italic; }
+
+/* Page background: soft tint so the white cards stand out */
+body { background: linear-gradient(180deg, #f8f1f4 0%, var(--bg) 320px); }
+:root[data-theme="dark"] body { background: var(--bg); }
+/* Modal polish: Remove photo as a soft pill, close button with shadow */
+.pf-remove {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 18, 57, 0.2);
+  background: rgba(159, 18, 57, 0.06);
+  color: var(--brand);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.pf-remove:hover {
+  background: rgba(159, 18, 57, 0.12);
+  border-color: var(--brand);
+}
+
+.modal-close {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.4rem;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(159, 18, 57, 0.18);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, color 0.2s ease;
+}
+.modal-close:hover {
+  color: var(--brand);
+  box-shadow: 0 6px 16px rgba(159, 18, 57, 0.28);
+  transform: rotate(90deg);
+}
+/* ===== Cover image ===== */
+.pf-cover-box { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.pf-cover-preview {
+  width: 100%;
+  height: 80px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.2), transparent 45%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+  background-size: cover;
+  background-position: center;
+}
+.pf-cover-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+/* Page hero banner uses the cover image when set */
+.pf-hero::before {
+  background-image: var(--cover-img, none),
+    radial-gradient(circle at 15% 40%, rgba(255, 255, 255, 0.2), transparent 45%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+  background-size: cover, auto, auto;
+  background-position: center, center, center;
+}
+/* ===== Edit Profile modal: clean layout ===== */
+.pf-modal-card {
+  max-width: 720px;
+  width: 100%;
+  padding: 24px;
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+/* One pill style for all modal buttons */
+.pf-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 18, 57, 0.2);
+  background: rgba(159, 18, 57, 0.06);
+  color: var(--brand);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.pf-pill:hover { background: rgba(159, 18, 57, 0.12); border-color: var(--brand); }
+
+/* Cover banner across the full modal width */
+.pf-cover-box { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.pf-cover-preview {
+  width: 100%;
+  height: 130px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.2), transparent 45%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+  background-size: cover;
+  background-position: center;
+}
+.pf-cover-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-cover-actions .small-note { margin-left: 4px; }
+
+/* Two columns: photo on the left, name and bio on the right */
+.pf-edit-grid {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 26px;
+  margin-top: 20px;
+  align-items: start;
+}
+.pf-edit-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pf-edit-left .pf-avatar-wrap { width: 130px; height: 130px; margin: 0; }
+.pf-edit-left .pf-avatar,
+.pf-edit-left .pf-avatar-img { font-size: 3rem; }
+.pf-edit-right > label { margin: 14px 0 6px; }
+.pf-edit-right > label:first-child { margin-top: 0; }
+.pf-edit-right .input-group { margin: 0; }
+.pf-edit-right textarea { min-height: 130px; margin: 0; }
+
+/* Password fields in one row */
+.pf-pass-box {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.pf-pass-box h4 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+.pf-pass-box h4 .icon { width: 17px; height: 17px; color: var(--brand); }
+.pf-pass-box .input-group { margin: 0; }
+
+/* Save and Cancel together at the bottom right */
+.pf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+@media (max-width: 640px) {
+  .pf-edit-grid { grid-template-columns: 1fr; }
+  .pf-edit-left { order: -1; }
+  .pf-pass-box { grid-template-columns: 1fr; }
+}
+/* ===== Edit Profile modal: fits one screen, no scroll ===== */
+.pf-modal-card {
+  max-width: 740px;
+  width: 100%;
+  padding: 22px 24px;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+.pf-modal-card .modal-head { margin-bottom: 10px; }
+
+/* Pills: one size everywhere */
+.pf-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(159, 18, 57, 0.2);
+  background: rgba(159, 18, 57, 0.06);
+  color: var(--brand);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.pf-pill:hover { background: rgba(159, 18, 57, 0.12); border-color: var(--brand); }
+
+/* Cover: buttons sit on top of the banner, so no extra row */
+.pf-cover-box { position: relative; }
+.pf-cover-preview {
+  width: 100%;
+  height: 120px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.2), transparent 45%),
+    linear-gradient(135deg, var(--brand) 0%, #db2777 55%, #7c3aed 100%);
+  background-size: cover;
+  background-position: center;
+}
+.pf-cover-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 8px;
+}
+.pf-cover-actions .pf-pill {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+
+/* Photo left, name and bio right */
+.pf-edit-grid {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 24px;
+  margin-top: 16px;
+  align-items: start;
+}
+.pf-edit-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.pf-edit-left .pf-avatar-wrap { width: 120px; height: 120px; margin: 0; }
+.pf-edit-left .pf-avatar,
+.pf-edit-left .pf-avatar-img { font-size: 2.8rem; }
+.pf-edit-right > label { margin: 10px 0 6px; }
+.pf-edit-right > label:first-child { margin-top: 0; }
+.pf-edit-right .input-group { margin: 0; }
+.pf-edit-right textarea { min-height: 96px; margin: 0; }
+.pf-edit-right .bio-foot { margin-top: 4px; }
+
+/* Password: one row, with eye icons */
+.pf-pass-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.pf-pass-box h4 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 2px;
+  font-size: 0.98rem;
+}
+.pf-pass-box h4 .icon { width: 17px; height: 17px; color: var(--brand); }
+.pf-pass-box .input-group { margin: 0; }
+.pf-pass-box input { padding-right: 40px; }
+.pf-pass-box .pw-toggle { right: 8px; }
+
+/* Save and Cancel bottom right */
+.pf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+.pf-modal-actions .btn { min-height: 40px; }
+
+@media (max-width: 640px) {
+  .pf-edit-grid { grid-template-columns: 1fr; }
+  .pf-edit-left { order: -1; }
+  .pf-pass-box { grid-template-columns: 1fr; }
+  .pf-cover-actions { position: static; margin-top: 8px; justify-content: flex-end; }
+}
+/* Cover buttons stay on one line */
+.pf-cover-actions { flex-wrap: nowrap; }
+
+/* Password fields: room for the icon and the eye button */
+.pf-pass-box .input-group input {
+  padding-left: 40px;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+}
+.pf-pass-box .input-group .icon-left { left: 12px; }
+.pf-pass-box .pw-toggle { right: 8px; }
+/* Cover buttons: one line, side by side */
+.pf-cover-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  right: 12px;
+  bottom: 12px;
+  width: max-content;
+}
+.pf-cover-actions .pf-pill {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 0.8rem;
+}
+
+/* Password fields: smaller text so the full placeholder fits */
+.pf-pass-box .input-group input {
+  font-size: 0.85rem;
+  padding-left: 38px;
+  padding-right: 36px;
+  height: 40px;
+}
+.pf-pass-box .input-group input::placeholder {
+  font-size: 0.85rem;
+}
+.pf-pass-box .input-group .icon-left { left: 11px; }
+.pf-pass-box .pw-toggle { right: 6px; width: 24px; height: 24px; }
+.pf-pass-box .pw-toggle .icon { width: 16px; height: 16px; }
+/* Cover buttons: same size, same style, same line */
+.pf-cover-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+}
+.pf-cover-actions > .pf-pill,
+.pf-cover-actions > button.pf-pill {
+  margin: 0;
+  height: 32px;
+  min-width: 118px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid transparent;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  color: var(--brand);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pf-cover-actions > .pf-pill:hover {
+  background: #fff;
+  border-color: var(--brand);
+}
