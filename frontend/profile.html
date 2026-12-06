@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>BlogSpace – Profile</title>
+</head>
+<body>
+  <div id="nav"></div>
+
+  <main class="container narrow">
+    <div class="page-head pf-page-head">
+      <div>
+        <h1>My Profile</h1>
+        <p class="muted">Your profile information</p>
+      </div>
+      <button type="button" class="btn outline small" id="edit-btn">
+        <span data-icon="pencil"></span> Edit Profile
+      </button>
+    </div>
+
+    <section class="card pf-hero">
+      <div class="pf-avatar-wrap">
+        <div id="p-avatar-initials" class="pf-avatar">?</div>
+        <img id="p-avatar-img" class="pf-avatar-img" alt="Profile picture" hidden />
+        <button type="button" class="pf-camera" id="p-camera" title="Change photo">
+          <span data-icon="camera"></span>
+        </button>
+      </div>
+
+      <h2 id="p-name" class="pf-name">Loading…</h2>
+      <div class="pf-meta">
+        <span><span data-icon="mail"></span> <span id="p-email"></span></span>
+        <span><span data-icon="calendar"></span> Joined <span id="p-joined">—</span></span>
+      </div>
+
+      <div class="pf-stats">
+        <div>
+          <b id="p-blogs">0</b>
+          <small>Blogs written</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card pf-about">
+      <div class="pf-about-head">
+        <h3><span data-icon="user"></span> About Me</h3>
+      </div>
+      <p id="p-bio" class="pf-bio"></p>
+    </section>
+
+    <p id="page-msg" class="msg"></p>
+  </main>
+
+  <!-- Edit Profile modal -->
+  <div id="edit-modal" class="modal" hidden>
+    <form id="edit-form" class="modal-card pf-modal-card" novalidate>
+      <div class="modal-head">
+        <div class="pf-modal-title">
+          <span class="pf-modal-ico" data-icon="user"></span>
+          <div>
+            <h3>Edit Profile</h3>
+            <p class="muted">Update your personal information</p>
+          </div>
+        </div>
+        <button type="button" class="modal-close" id="modal-x" aria-label="Close">×</button>
+      </div>
+
+      <div class="pf-cover-box">
+        <div id="m-cover-preview" class="pf-cover-preview"></div>
+        <div class="pf-cover-actions">
+          <label for="m-cover-input" class="pf-pill">Upload cover</label>
+          <button type="button" class="pf-pill" id="m-cover-remove">Remove cover</button>
+          <input id="m-cover-input" type="file" accept="image/*" hidden />
+        </div>
+      </div>
+
+      <div class="pf-edit-grid">
+        <div class="pf-edit-left">
+          <div class="pf-avatar-wrap">
+            <div id="m-avatar-initials" class="pf-avatar">?</div>
+            <img id="m-avatar-img" class="pf-avatar-img" alt="Preview" hidden />
+            <label for="m-avatar-input" class="pf-camera" title="Change photo">
+              <span data-icon="camera"></span>
+            </label>
+            <input id="m-avatar-input" type="file" accept="image/*" hidden />
+          </div>
+          <button type="button" class="pf-pill" id="m-avatar-remove">Remove photo</button>
+        </div>
+
+        <div class="pf-edit-right">
+          <label for="m-name">Full Name</label>
+          <div class="input-group">
+            <span class="icon-left" data-icon="user"></span>
+            <input id="m-name" type="text" maxlength="60" placeholder="Enter your full name" />
+          </div>
+
+          <label for="m-bio">Bio / About Me</label>
+          <textarea id="m-bio" maxlength="300" placeholder="Write a short bio about yourself"></textarea>
+          <div class="bio-foot">
+            <span class="small-note">Up to 300 characters</span>
+            <span id="bio-count" class="small-note">0 / 300</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pf-pass-box">
+        <h4><span data-icon="lock"></span> Change Password <span class="small-note">(optional)</span></h4>
+        <div class="input-group">
+          <span class="icon-left" data-icon="lock"></span>
+          <input id="m-cur-pass" type="password" placeholder="Current password" autocomplete="current-password" />
+        </div>
+        <div class="input-group">
+          <span class="icon-left" data-icon="lock"></span>
+          <input id="m-new-pass" type="password" placeholder="New password" autocomplete="new-password" />
+        </div>
+        <div class="input-group">
+          <span class="icon-left" data-icon="lock"></span>
+          <input id="m-conf-pass" type="password" placeholder="Confirm password" autocomplete="new-password" />
+        </div>
+      </div>
+
+      <p id="modal-msg" class="msg"></p>
+
+      <div class="pf-modal-actions">
+        <button type="button" class="btn outline" id="m-cancel">Cancel</button>
+        <button type="submit" class="btn" id="m-save"><span data-icon="check"></span> Save Changes</button>
+      </div>
+    </form>
+  </div>
+
+  <footer>© 2026 BlogSpace</footer>
+
+  <script src="js/common.js"></script>
+  <script>
+    requireLogin();
+
+    const $ = (id) => document.getElementById(id);
+    const BIO_MAX = 300;
+    const MAX_AVATAR_BYTES = 1024 * 1024;
+    const MAX_COVER_BYTES = 2 * 1024 * 1024;
+
+    let profile = null;
+    let pendingAvatar;     // undefined = keep, '' = remove, File = new upload
+    let pendingPreview = '';
+    let pendingCover;      // undefined = keep, '' = remove, File = new upload
+    let pendingCoverPreview = '';
+
+    function setPageMsg(text, isError) {
+      $('page-msg').className = text ? (isError ? 'msg error' : 'msg ok') : 'msg';
+      $('page-msg').textContent = text;
+    }
+
+    function setModalMsg(text, isError) {
+      $('modal-msg').className = text ? (isError ? 'msg error' : 'msg ok') : 'msg';
+      $('modal-msg').textContent = text;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the image file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Shows the picture if there is one, otherwise the first letter of the name
+    function paintAvatar(imgId, initId, src, name) {
+      const img = $(imgId);
+      const initials = $(initId);
+      if (src) {
+        img.src = src;
+        img.hidden = false;
+        initials.hidden = true;
+      } else {
+        img.removeAttribute('src');
+        img.hidden = true;
+        initials.hidden = false;
+        initials.textContent = (name || '?').trim().charAt(0).toUpperCase() || '?';
+      }
+    }
+
+    function paintModalAvatar() {
+      if (!profile) return;
+      let src;
+      if (pendingAvatar === undefined) src = profile.avatar;
+      else src = pendingAvatar === '' ? '' : pendingPreview;
+      paintAvatar('m-avatar-img', 'm-avatar-initials', src, $('m-name').value.trim() || profile.name);
+    }
+
+    function paintCover(src) {
+      const box = $('m-cover-preview');
+      box.style.backgroundImage = src ? `url("${src}")` : '';
+      box.classList.toggle('has-image', !!src);
+    }
+
+    function updateBioCount() {
+      $('bio-count').textContent = `${$('m-bio').value.length} / ${BIO_MAX}`;
+    }
+
+    function clearPasswordFields() {
+      $('m-cur-pass').value = '';
+      $('m-new-pass').value = '';
+      $('m-conf-pass').value = '';
+    }
+
+    // Fill the profile page from server data
+    function render(p) {
+      profile = p;
+      $('p-name').textContent = p.name;
+      $('p-email').textContent = p.email;
+      $('p-joined').textContent = fmtDate(p.joinedAt);
+      $('p-blogs').textContent = p.blogCount;
+
+      const bio = $('p-bio');
+      bio.textContent = p.bio || 'No bio yet. Click Edit Profile to add one.';
+      bio.classList.toggle('pf-bio-empty', !p.bio);
+
+      paintAvatar('p-avatar-img', 'p-avatar-initials', p.avatar, p.name);
+      document.querySelector('.pf-hero').style.setProperty('--cover-img', p.cover ? `url("${p.cover}")` : 'none');
+    }
+
+    async function loadProfile() {
+      try {
+        render(await api('/auth/me'));
+      } catch (e) {
+        if (/token|login/i.test(e.message)) return logout();
+        setPageMsg(e.message, true);
+      }
+    }
+
+    // Opens the modal with current values. pickPhoto = open the file picker straight away
+    function openModal(pickPhoto) {
+      if (!profile) return;
+      pendingAvatar = undefined;
+      pendingPreview = '';
+      pendingCover = undefined;
+      pendingCoverPreview = '';
+      $('m-name').value = profile.name;
+      $('m-bio').value = profile.bio || '';
+      $('m-avatar-input').value = '';
+      $('m-cover-input').value = '';
+      clearPasswordFields();
+      updateBioCount();
+      paintModalAvatar();
+      paintCover(profile.cover);
+      setModalMsg('', false);
+      $('edit-modal').hidden = false;
+
+      if (pickPhoto) $('m-avatar-input').click();
+      else $('m-name').focus();
+    }
+
+    // Closing without saving throws away unsaved changes
+    function closeModal() {
+      $('edit-modal').hidden = true;
+      pendingAvatar = undefined;
+      pendingPreview = '';
+      pendingCover = undefined;
+      pendingCoverPreview = '';
+      $('m-avatar-input').value = '';
+      $('m-cover-input').value = '';
+      clearPasswordFields();
+    }
+
+    $('edit-btn').addEventListener('click', () => openModal(false));
+    $('p-camera').addEventListener('click', () => openModal(true));
+
+    $('modal-x').addEventListener('click', closeModal);
+    $('m-cancel').addEventListener('click', closeModal);
+    $('edit-modal').addEventListener('click', (e) => {
+      if (e.target === $('edit-modal')) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('edit-modal').hidden) closeModal();
+    });
+
+    $('m-name').addEventListener('input', paintModalAvatar);
+    $('m-bio').addEventListener('input', updateBioCount);
+
+    // Profile photo: preview in the modal, saved on Save Changes
+    $('m-avatar-input').addEventListener('change', () => {
+      const file = $('m-avatar-input').files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > MAX_AVATAR_BYTES) {
+        setModalMsg('Profile picture must be an image of 1 MB or smaller', true);
+        $('m-avatar-input').value = '';
+        return;
+      }
+      pendingAvatar = file;
+      pendingPreview = URL.createObjectURL(file);
+      setModalMsg('', false);
+      paintModalAvatar();
+    });
+
+    $('m-avatar-remove').addEventListener('click', () => {
+      pendingAvatar = '';
+      pendingPreview = '';
+      $('m-avatar-input').value = '';
+      setModalMsg('', false);
+      paintModalAvatar();
+    });
+
+    // Cover image: preview in the modal, saved on Save Changes
+    $('m-cover-input').addEventListener('change', () => {
+      const file = $('m-cover-input').files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > MAX_COVER_BYTES) {
+        setModalMsg('Cover image must be an image of 2 MB or smaller', true);
+        $('m-cover-input').value = '';
+        return;
+      }
+      pendingCover = file;
+      pendingCoverPreview = URL.createObjectURL(file);
+      setModalMsg('', false);
+      paintCover(pendingCoverPreview);
+    });
+
+    $('m-cover-remove').addEventListener('click', () => {
+      pendingCover = '';
+      pendingCoverPreview = '';
+      $('m-cover-input').value = '';
+      paintCover('');
+    });
+
+    // Eye icon on the three password fields
+    document.querySelectorAll('#edit-modal input[type="password"]').forEach(addPasswordToggle);
+
+    // Password change: only runs when at least one password field is filled
+    async function savePassword() {
+      const cur = $('m-cur-pass').value;
+      const next = $('m-new-pass').value;
+      const conf = $('m-conf-pass').value;
+
+      if (!cur && !next && !conf) return true;
+      if (!cur) { setModalMsg('Enter your current password to change it', true); return false; }
+      if (next.length < 6) { setModalMsg('New password must be at least 6 characters', true); return false; }
+      if (next !== conf) { setModalMsg('New passwords do not match', true); return false; }
+
+      await api('/auth/password', {
+        method: 'PUT',
+        body: JSON.stringify({ currentPassword: cur, newPassword: next }),
+      });
+      return true;
+    }
+
+    $('edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name = $('m-name').value.trim();
+      const bio = $('m-bio').value.trim();
+
+      if (!name) return setModalMsg('Please enter your full name', true);
+      if (bio.length > BIO_MAX) return setModalMsg(`Bio must be ${BIO_MAX} characters or less`, true);
+
+      setModalMsg('Saving…', false);
+      try {
+        if (!(await savePassword())) return;
+
+        const body = { name, bio };
+        if (pendingAvatar !== undefined) {
+          body.avatar = pendingAvatar instanceof File ? await readFileAsDataUrl(pendingAvatar) : '';
+        }
+        if (pendingCover !== undefined) {
+          body.cover = pendingCover instanceof File ? await readFileAsDataUrl(pendingCover) : '';
+        }
+
+        await api('/auth/me', { method: 'PUT', body: JSON.stringify(body) });
+
+        // Reload the saved profile and keep the stored session name in sync
+        const fresh = await api('/auth/me');
+        const user = getUser() || {};
+        localStorage.setItem('user', JSON.stringify({ ...user, name: fresh.name }));
+
+        render(fresh);
+        closeModal();
+        setPageMsg('Profile updated', false);
+        renderNav();
+      } catch (err) {
+        setModalMsg(err.message, true);
+      }
+    });
+
+    loadProfile();
+  </script>
+</body>
+</html>
