@@ -14,6 +14,8 @@ A responsive blog platform where users can register, log in, write blogs and man
 - JWT authentication with protected routes
 - Delete own blogs only (ownership check)
 - Data stored in MongoDB Atlas
+- User profile with photo, cover image, bio and password change (current password verified)
+- Edit profile in a modal, email is read-only
 
 ## Tech Stack
 
