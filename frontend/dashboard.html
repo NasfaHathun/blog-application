@@ -68,7 +68,7 @@
              </div>`;
         hydrateIcons();
       } catch (e) {
-        if (/token|login/i.test(e.message)) return logout();
+        if (/token|login/i.test(e.message)) { localStorage.clear(); location.href = 'login.html'; return; }
         box.innerHTML = `<div class="empty"><p>${esc(e.message)}</p></div>`;
       }
     }
