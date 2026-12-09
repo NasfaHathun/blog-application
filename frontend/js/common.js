@@ -1,5 +1,5 @@
 // ---- Config and shared data ----
-const API = 'http://localhost:5000/api';
+const API = '/api';
 
 const CATEGORIES = ['Technology', 'Lifestyle', 'Education', 'Travel', 'Food', 'Sports', 'Fashion', 'Entertainment', 'Health', 'Other'];
 
