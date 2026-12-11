@@ -2054,3 +2054,73 @@ body { background: linear-gradient(180deg, #f8f1f4 0%, var(--bg) 320px); }
 @media (prefers-reduced-motion: reduce) {
   .modal, .modal-card { animation: none; }
 }
+/* ===== Mobile navbar: logo + avatar + toggle on top, search, then 4 links ===== */
+@media (max-width: 720px) {
+  .navbar .inner {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-areas:
+      "logo logo avatar toggle"
+      "search search search search"
+      "links links links links";
+    align-items: center;
+    gap: 10px 8px;
+    padding: 12px 16px;
+  }
+
+  .navbar .logo {
+    grid-area: logo;
+  }
+  .navbar .nav-search {
+    grid-area: search;
+    width: 100%;
+    max-width: none;
+    flex: none;
+  }
+
+  /* Flatten nav-links so each item can be placed in the grid */
+  .navbar .nav-links {
+    display: contents;
+  }
+
+  /* Top row: avatar and theme toggle, on the right next to the logo */
+  .navbar .nav-links > .nav-avatar-link {
+    grid-row: 1;
+    grid-column: 3;
+    justify-self: center;
+  }
+  .navbar .nav-links > .theme-toggle {
+    grid-row: 1;
+    grid-column: 4;
+    justify-self: center;
+  }
+
+  /* Third row: Home, Dashboard, Create Blog, Logout in 4 equal columns */
+  .navbar .nav-links > a:nth-child(1),
+  .navbar .nav-links > a:nth-child(2),
+  .navbar .nav-links > a:nth-child(3),
+  .navbar .nav-links > button.link {
+    grid-row: 3;
+  }
+  .navbar .nav-links > a:nth-child(1) { grid-column: 1; }
+  .navbar .nav-links > a:nth-child(2) { grid-column: 2; }
+  .navbar .nav-links > a:nth-child(3) { grid-column: 3; }
+  .navbar .nav-links > button.link { grid-column: 4; }
+
+  .navbar .nav-links a:not(.nav-avatar-link):not(.btn),
+  .navbar .nav-links button.link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-size: 0.78rem;
+    border-radius: 10px;
+    text-align: center;
+    white-space: nowrap;
+    width: 100%;
+  }
+  .navbar .nav-links a:not(.nav-avatar-link):not(.btn):hover,
+  .navbar .nav-links button.link:hover {
+    background: rgba(159, 18, 57, 0.08);
+  }
+}
