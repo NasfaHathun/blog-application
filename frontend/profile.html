@@ -37,10 +37,10 @@
         <span><span data-icon="calendar"></span> Joined <span id="p-joined">—</span></span>
       </div>
 
-      <div class="pf-stats">
-        <div>
-          <b id="p-blogs">0</b>
-          <small>Blogs written</small>
+        <div class="pf-stats">
+        <div><b id="p-blogs">0</b><small>Blogs written</small></div>
+        <div><b id="p-views">0</b><small>Views</small></div>
+        <div><b id="p-likes">0</b><small>Likes</small></div>
         </div>
       </div>
     </section>
@@ -95,7 +95,7 @@
           <label for="m-name">Full Name</label>
           <div class="input-group">
             <span class="icon-left" data-icon="user"></span>
-            <input id="m-name" type="text" maxlength="60" placeholder="Enter your full name" />
+            <input id="m-name" type="text" maxlength="60" placeholder="Enter your full name" autocomplete="name" />
           </div>
 
           <label for="m-bio"> About Me</label>
@@ -215,6 +215,8 @@
       $('p-email').textContent = p.email;
       $('p-joined').textContent = fmtDate(p.joinedAt);
       $('p-blogs').textContent = p.blogCount;
+        $('p-views').textContent = p.totalViews || 0;
+      $('p-likes').textContent = p.totalLikes || 0;
 
       const bio = $('p-bio');
       bio.textContent = p.bio || 'No bio yet. Click Edit Profile to add one.';
