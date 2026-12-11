@@ -16,34 +16,264 @@
     <article id="post" class="card article">
       <p class="muted">Loading…</p>
     </article>
+
+    <section class="card comments-card">
+      <h2 class="section-head"><span data-icon="send"></span> Comments <span id="comment-count" class="muted"></span></h2>
+
+      <form id="comment-form" class="comment-form" novalidate>
+        <textarea id="comment-text" maxlength="500" placeholder="Write a comment..."></textarea>
+        <div class="comment-form-foot">
+          <span id="comment-count-chars" class="small-note">0 / 500</span>
+          <div class="comment-actions">
+            <button type="button" class="btn outline small" id="comment-save-draft">Save draft</button>
+            <button type="submit" class="btn small" id="comment-submit">Post comment</button>
+          </div>
+        </div>
+        <p id="comment-msg" class="msg"></p>
+      </form>
+
+      <p id="comment-login" class="muted" hidden>
+        <a href="login.html">Login</a> to write a comment.
+      </p>
+
+      <div id="comment-list" class="comment-list"></div>
+      <button type="button" id="comment-toggle" hidden></button>
+    </section>
   </main>
 
   <footer>© 2026 BlogSpace</footer>
 
+  <!-- Delete comment confirmation popup -->
+  <div id="confirm-modal" class="modal" hidden>
+    <div class="modal-card confirm-card">
+      <div class="confirm-ico" data-icon="trash"></div>
+      <h3>Delete this comment?</h3>
+      <p class="muted">This comment will be removed permanently.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn outline small" id="confirm-no">Cancel</button>
+        <button type="button" class="btn danger small" id="confirm-yes">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
   <script src="js/common.js"></script>
   <script>
-    (async () => {
-      const id = new URLSearchParams(location.search).get('id');
-      const box = document.getElementById('post');
+    const blogId = new URLSearchParams(location.search).get('id');
+    const $ = (id) => document.getElementById(id);
 
-      if (!id) {
-        box.innerHTML = '<p>No blog selected.</p>';
+    let post = null;                                   // the blog being shown
+    let stats = { views: 0, likesCount: 0, likedByMe: false };
+    let allComments = [];
+    let showingAll = false;
+    let pendingCommentId = null;
+    const COMMENT_PREVIEW = 3;
+    const draftKey = `comment-draft-${blogId}`;
+
+    // Meta line under the title: author, date, views, likes, comments
+    function renderMeta() {
+      if (!post) return;
+      const el = $('post-meta');
+      if (!el) return;
+      el.innerHTML = `
+        <span>${icon('user')} ${esc(post.authorName)}</span>
+        <span>${icon('calendar')} ${fmtDate(post.createdAt)}</span>
+        <span>${icon('eye')} ${stats.views || 0} views</span>
+        <span>${icon('heart')} ${stats.likesCount || 0} likes</span>
+        <span>${icon('message')} ${allComments.length} comments</span>`;
+      hydrateIcons();
+    }
+
+    function renderLike() {
+      const btn = $('like-btn');
+      if (!btn) return;
+      btn.classList.toggle('liked', stats.likedByMe);
+      btn.innerHTML = `${icon('heart')} ${stats.likedByMe ? 'Liked' : 'Like'}`;
+    }
+
+    async function toggleLike() {
+      if (!getToken()) { location.href = 'login.html'; return; }
+      const btn = $('like-btn');
+      btn.disabled = true;
+      try {
+        const r = await api(`/blogs/${encodeURIComponent(blogId)}/like`, { method: 'POST' });
+        stats.likesCount = r.likesCount;
+        stats.likedByMe = r.likedByMe;
+        renderLike();
+        renderMeta();
+      } catch (e) {
+        alert(e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function commentItem(c) {
+      const mine = getUser() && getUser().id === c.authorId;
+      return `
+        <div class="comment-item">
+          <div class="comment-head">
+            <span class="comment-avatar">${esc((c.authorName || '?').charAt(0).toUpperCase())}</span>
+            <div>
+              <strong>${esc(c.authorName)}</strong>
+              <span class="small-note">${fmtDate(c.createdAt)}</span>
+            </div>
+            ${mine ? `<button type="button" class="comment-del" onclick="deleteComment('${c.id}')" title="Delete comment">${icon('trash')}</button>` : ''}
+          </div>
+          <p class="comment-text">${esc(c.text)}</p>
+        </div>`;
+    }
+
+    function renderComments() {
+      const list = showingAll ? allComments : allComments.slice(0, COMMENT_PREVIEW);
+      $('comment-list').innerHTML = allComments.length
+        ? list.map(commentItem).join('')
+        : '<p class="muted">No comments yet. Be the first to comment.</p>';
+
+      const toggle = $('comment-toggle');
+      if (allComments.length > COMMENT_PREVIEW) {
+        toggle.hidden = false;
+        toggle.textContent = showingAll ? 'Show less' : 'Show all comments';
+      } else {
+        toggle.hidden = true;
+      }
+      hydrateIcons();
+      renderMeta();
+    }
+
+    async function loadComments() {
+      try {
+        allComments = await api(`/blogs/${encodeURIComponent(blogId)}/comments`);
+        $('comment-count').textContent = `(${allComments.length})`;
+        renderComments();
+      } catch (e) {
+        $('comment-list').innerHTML = `<p class="muted">${esc(e.message)}</p>`;
+      }
+    }
+
+    $('comment-toggle').addEventListener('click', () => {
+      showingAll = !showingAll;
+      renderComments();
+    });
+
+    // Delete comment with popup
+    function deleteComment(commentId) {
+      pendingCommentId = commentId;
+      $('confirm-modal').hidden = false;
+    }
+    window.deleteComment = deleteComment;
+
+    function closeConfirm() {
+      $('confirm-modal').hidden = true;
+      pendingCommentId = null;
+    }
+    $('confirm-no').addEventListener('click', closeConfirm);
+    $('confirm-modal').addEventListener('click', (e) => {
+      if (e.target === $('confirm-modal')) closeConfirm();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('confirm-modal').hidden) closeConfirm();
+    });
+    $('confirm-yes').addEventListener('click', async () => {
+      if (!pendingCommentId) return;
+      const id = pendingCommentId;
+      try {
+        await api(`/blogs/${encodeURIComponent(blogId)}/comments/${id}`, { method: 'DELETE' });
+        closeConfirm();
+        loadComments();
+      } catch (e) {
+        closeConfirm();
+        alert(e.message);
+      }
+    });
+
+    // Comment form: only for logged-in users
+    if (getToken()) {
+      $('comment-login').hidden = true;
+    } else {
+      $('comment-form').hidden = true;
+      $('comment-login').hidden = false;
+    }
+
+    // Draft: keep unsent text per blog, so it survives page reloads
+    const commentBox = $('comment-text');
+    commentBox.value = localStorage.getItem(draftKey) || '';
+    $('comment-count-chars').textContent = `${commentBox.value.length} / 500`;
+    commentBox.addEventListener('input', () => {
+      localStorage.setItem(draftKey, commentBox.value);
+      $('comment-count-chars').textContent = `${commentBox.value.length} / 500`;
+    });
+
+    $('comment-save-draft').addEventListener('click', () => {
+      if (!commentBox.value.trim()) {
+        $('comment-msg').className = 'msg error';
+        $('comment-msg').textContent = 'Nothing to save as draft';
+        return;
+      }
+      localStorage.setItem(draftKey, commentBox.value);
+      $('comment-msg').className = 'msg ok';
+      $('comment-msg').textContent = 'Draft saved';
+    });
+
+    $('comment-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = commentBox.value.trim();
+      if (!text) {
+        $('comment-msg').className = 'msg error';
+        $('comment-msg').textContent = 'Please write a comment';
+        return;
+      }
+      $('comment-submit').disabled = true;
+      try {
+        await api(`/blogs/${encodeURIComponent(blogId)}/comments`, {
+          method: 'POST',
+          body: JSON.stringify({ text }),
+        });
+        commentBox.value = '';
+        localStorage.removeItem(draftKey);
+        $('comment-count-chars').textContent = '0 / 500';
+        $('comment-msg').textContent = '';
+        loadComments();
+      } catch (err) {
+        $('comment-msg').className = 'msg error';
+        $('comment-msg').textContent = err.message;
+      } finally {
+        $('comment-submit').disabled = false;
+      }
+    });
+
+    // Load the blog, count this view, then load comments
+    (async () => {
+      if (!blogId) {
+        $('post').innerHTML = '<p>No blog selected.</p>';
         return;
       }
       try {
-        const b = await api('/blogs/' + encodeURIComponent(id));
-        document.title = 'BlogSpace – ' + b.title;
-        box.innerHTML = `
-          <img class="article-cover" src="${b.featuredImage || blogImage(b)}" alt="${esc(b.title)}" />
-          <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
-          <h1 class="article-title">${esc(b.title)}</h1>
-          <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
-          <div class="article-body">${renderContent(b.content)}</div>`;
+        post = await api('/blogs/' + encodeURIComponent(blogId));
+        stats = { views: post.views, likesCount: post.likesCount, likedByMe: post.likedByMe };
+        document.title = 'BlogSpace – ' + post.title;
+
+        $('post').innerHTML = `
+          <img class="article-cover" src="${post.featuredImage || blogImage(post)}" alt="${esc(post.title)}" />
+          <span class="badge">${icon('tag')} ${esc(post.category || 'Other')}</span>
+          <h1 class="article-title">${esc(post.title)}</h1>
+          <div class="meta" id="post-meta"></div>
+          <div class="article-body">${renderContent(post.content)}</div>
+          <div class="post-actions"><button type="button" class="like-btn" id="like-btn"></button></div>`;
+
+        renderMeta();
+        renderLike();
+        $('like-btn').addEventListener('click', toggleLike);
         hydrateIcons();
+
+        // Count this view (one per page open)
+        api(`/blogs/${encodeURIComponent(blogId)}/view`, { method: 'POST' })
+          .then((r) => { stats.views = r.views; renderMeta(); })
+          .catch(() => {});
       } catch (e) {
-        box.innerHTML = `<p>${esc(e.message)}</p>`;
+        $('post').innerHTML = `<p>${esc(e.message)}</p>`;
       }
+      loadComments();
     })();
   </script>
 </body>
