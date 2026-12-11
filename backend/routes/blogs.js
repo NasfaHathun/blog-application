@@ -6,13 +6,15 @@ const Blog = require('../models/Blog');
 const router = express.Router();
 const CATEGORIES = ['Technology', 'Lifestyle', 'Education', 'Travel', 'Food', 'Sports', 'Fashion', 'Entertainment', 'Health', 'Other'];
 
-// Adds the author's current name (from User) so renamed users show their new name everywhere
+// Adds the author's current name (from the populated User) so renamed users show their new name everywhere
 function withAuthorName(blog) {
+  const populatedAuthor = blog.authorId && blog.authorId.name ? blog.authorId : null;
+  const authorIdStr = populatedAuthor ? populatedAuthor._id.toString() : String(blog.authorId);
+  const authorName = populatedAuthor ? populatedAuthor.name : blog.authorName;
+
   const obj = blog.toJSON();
-  if (obj.authorId && obj.authorId.name) {
-    obj.authorName = obj.authorId.name;
-  }
-  obj.authorId = obj.authorId && obj.authorId.id ? obj.authorId.id : String(obj.authorId);
+  obj.authorId = authorIdStr;
+  obj.authorName = authorName;
   return obj;
 }
 
