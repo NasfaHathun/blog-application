@@ -2124,3 +2124,124 @@ body { background: linear-gradient(180deg, #f8f1f4 0%, var(--bg) 320px); }
     background: rgba(159, 18, 57, 0.08);
   }
 }
+/* ===== Comments ===== */
+.comments-card { margin-top: 24px; padding: 24px 26px; }
+.comment-form textarea { min-height: 90px; margin: 0; }
+.comment-form-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 10px; }
+.comment-list { margin-top: 20px; display: grid; gap: 14px; }
+.comment-item {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.comment-head { display: flex; align-items: center; gap: 10px; }
+.comment-head > div { flex: 1; display: grid; }
+.comment-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff; font-weight: 700; font-size: 0.9rem;
+}
+.comment-text { margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; }
+.comment-del {
+  border: none; background: transparent; color: var(--muted);
+  cursor: pointer; padding: 6px; border-radius: 8px;
+}
+.comment-del:hover { color: var(--brand); background: rgba(159, 18, 57, 0.08); }
+.comment-del .icon { width: 16px; height: 16px; }
+/* Comment "Show all / Show less" as a text link */
+#comment-toggle {
+  display: block;
+  margin: 14px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--brand);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+#comment-toggle:hover {
+  color: var(--brand-dark);
+  background: none;
+  transform: none;
+}
+.comment-actions { display: flex; gap: 8px; align-items: center; }
+/* Save draft and Post comment: one group, right side, close together */
+.comment-form-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.comment-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.comment-actions .btn {
+  margin: 0;
+  width: auto;
+  flex: 0 0 auto;
+}
+/* ===== Views and likes ===== */
+.pf-stats { gap: 16px; flex-wrap: wrap; }
+.pf-stats > div { min-width: 120px; }
+
+.card-stats {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.card-stats .icon { width: 14px; height: 14px; }
+
+#post-meta .icon { width: 14px; height: 14px; vertical-align: -2px; }
+
+.post-actions { margin-top: 22px; }
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brand);
+  background: transparent;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.like-btn .icon { width: 18px; height: 18px; }
+.like-btn:hover { background: rgba(159, 18, 57, 0.08); }
+.like-btn.liked { background: var(--brand); color: #fff; }
+.like-btn.liked .icon { fill: currentColor; }
+/* Blog page: space between cover image, category badge and title */
+.article .article-cover {
+  margin-bottom: 14px;
+}
+.article .badge {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+/* Blog page meta line: author, date, views, likes, comments with gaps */
+#post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+#post-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
