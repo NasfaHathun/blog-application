@@ -15,7 +15,7 @@
     <div class="page-head">
       <div>
         <h1 id="hello">Dashboard</h1>
-        <p class="muted">Manage your blogs in one place.</p>
+        <p class="muted">Manage your blogs and explore more.</p>
       </div>
       <a class="btn" href="create-blog.html"><span data-icon="plus-circle"></span> New Blog</a>
     </div>
@@ -25,25 +25,34 @@
         <div class="stat-ico"><span data-icon="file-text"></span></div>
         <div><b id="total">0</b><small>Total Blogs</small></div>
       </div>
+      <div class="stat-card">
+        <div class="stat-ico"><span data-icon="eye"></span></div>
+        <div><b id="total-views">0</b><small>Total Views</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-ico"><span data-icon="heart"></span></div>
+        <div><b id="total-likes">0</b><small>Total Likes</small></div>
+      </div>
     </div>
 
     <h2 class="section-head"><span data-icon="file-text"></span> My Blogs <span id="blog-count" class="muted"></span></h2>
     <div id="blogs" class="grid"></div>
   </main>
 
+  <footer>© 2026 BlogSpace</footer>
+
   <!-- Delete confirmation popup -->
-<div id="confirm-modal" class="modal" hidden>
-  <div class="modal-card confirm-card">
-    <div class="confirm-ico" data-icon="trash"></div>
-    <h3>Delete this blog?</h3>
-    <p class="muted">Are you sure? Once deleted, this post is gone for good.</p>
-    <div class="modal-actions">
-      <button type="button" class="btn outline small" id="confirm-no">Cancel</button>
-      <button type="button" class="btn danger small" id="confirm-yes">Delete</button>
+  <div id="confirm-modal" class="modal" hidden>
+    <div class="modal-card confirm-card">
+      <div class="confirm-ico" data-icon="trash"></div>
+      <h3>Delete this blog?</h3>
+      <p class="muted">This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn outline small" id="confirm-no">Cancel</button>
+        <button type="button" class="btn danger small" id="confirm-yes">Delete</button>
+      </div>
     </div>
   </div>
-</div>
-  <footer>© 2026 BlogSpace</footer>
 
   <script src="js/common.js"></script>
   <script>
@@ -54,8 +63,12 @@
       const box = document.getElementById('blogs');
       try {
         const blogs = await api('/blogs/mine');
+        const views = blogs.reduce((sum, b) => sum + (b.views || 0), 0);
+        const likes = blogs.reduce((sum, b) => sum + (b.likesCount || 0), 0);
 
         document.getElementById('total').textContent = blogs.length;
+        document.getElementById('total-views').textContent = views;
+        document.getElementById('total-likes').textContent = likes;
         document.getElementById('blog-count').textContent =
           blogs.length + (blogs.length === 1 ? ' post' : ' posts');
 
@@ -73,34 +86,37 @@
       }
     }
 
-        let pendingDeleteId = null;
+    let pendingDeleteId = null;
     const confirmModal = document.getElementById('confirm-modal');
 
     function deleteBlog(id) {
       pendingDeleteId = id;
       confirmModal.hidden = false;
     }
+    window.deleteBlog = deleteBlog;
 
-    document.getElementById('confirm-no').addEventListener('click', () => {
+    function closeConfirm() {
       confirmModal.hidden = true;
       pendingDeleteId = null;
+    }
+    document.getElementById('confirm-no').addEventListener('click', closeConfirm);
+    confirmModal.addEventListener('click', (e) => {
+      if (e.target === confirmModal) closeConfirm();
     });
-
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !confirmModal.hidden) closeConfirm();
+    });
     document.getElementById('confirm-yes').addEventListener('click', async () => {
       if (!pendingDeleteId) return;
+      const id = pendingDeleteId;
       try {
-        await api('/blogs/' + pendingDeleteId, { method: 'DELETE' });
-        confirmModal.hidden = true;
-        pendingDeleteId = null;
+        await api('/blogs/' + id, { method: 'DELETE' });
+        closeConfirm();
         load();
       } catch (e) {
-        confirmModal.hidden = true;
+        closeConfirm();
         alert(e.message);
       }
-    });
-
-    confirmModal.addEventListener('click', (e) => {
-      if (e.target === confirmModal) confirmModal.hidden = true;
     });
 
     load();
