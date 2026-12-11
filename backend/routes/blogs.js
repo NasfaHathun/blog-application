@@ -1,24 +1,38 @@
 const express = require('express');
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const auth = require('../middleware/auth');
 const Blog = require('../models/Blog');
+const Comment = require('../models/Comment');
 
 const router = express.Router();
 const CATEGORIES = ['Technology', 'Lifestyle', 'Education', 'Travel', 'Food', 'Sports', 'Fashion', 'Entertainment', 'Health', 'Other'];
 
-// Adds the author's current name (from the populated User) so renamed users show their new name everywhere
-function withAuthorName(blog) {
-  const populatedAuthor = blog.authorId && blog.authorId.name ? blog.authorId : null;
-  const authorIdStr = populatedAuthor ? populatedAuthor._id.toString() : String(blog.authorId);
-  const authorName = populatedAuthor ? populatedAuthor.name : blog.authorName;
+// Reads the logged-in user id from the token, if one is sent (for public routes)
+function optionalUserId(req) {
+  const h = req.headers.authorization || '';
+  if (!h.startsWith('Bearer ')) return null;
+  try {
+    return jwt.verify(h.slice(7), process.env.JWT_SECRET).id;
+  } catch {
+    return null;
+  }
+}
 
+// Converts a blog document into the JSON the frontend uses
+function toCard(blog, userId) {
+  const author = blog.authorId && blog.authorId.name ? blog.authorId : null;
   const obj = blog.toJSON();
-  obj.authorId = authorIdStr;
-  obj.authorName = authorName;
+  const likes = (blog.likes || []).map((id) => id.toString());
+
+  obj.authorId = author ? author._id.toString() : String(blog.authorId);
+  obj.authorName = author ? author.name : blog.authorName; // always the author's current name
+  obj.views = blog.views || 0;
+  obj.likesCount = likes.length;
+  obj.likedByMe = !!userId && likes.includes(String(userId));
   return obj;
 }
 
-// Loads blogs with the author's name populated
 const withAuthor = (query) => query.populate('authorId', 'name');
 
 // GET /api/blogs?category=Technology  (public)
@@ -27,7 +41,8 @@ router.get('/', async (req, res) => {
     const { category } = req.query;
     const filter = category && category !== 'All' ? { category } : {};
     const blogs = await withAuthor(Blog.find(filter).sort({ createdAt: -1 }));
-    res.json(blogs.map(withAuthorName));
+    const userId = optionalUserId(req);
+    res.json(blogs.map((b) => toCard(b, userId)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load blogs' });
@@ -39,7 +54,7 @@ router.get('/', async (req, res) => {
 router.get('/mine', auth, async (req, res) => {
   try {
     const blogs = await withAuthor(Blog.find({ authorId: req.user.id }).sort({ createdAt: -1 }));
-    res.json(blogs.map(withAuthorName));
+    res.json(blogs.map((b) => toCard(b, req.user.id)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load your blogs' });
@@ -53,10 +68,100 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Blog not found' });
     const blog = await withAuthor(Blog.findById(req.params.id));
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
-    res.json(withAuthorName(blog));
+    res.json(toCard(blog, optionalUserId(req)));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load blog' });
+  }
+});
+
+// POST /api/blogs/:id/view  (public: adds one view)
+router.post('/:id/view', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).json({ message: 'Blog not found' });
+    const blog = await Blog.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
+    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+    res.json({ views: blog.views });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not count view' });
+  }
+});
+
+// POST /api/blogs/:id/like  (logged-in users: toggles like)
+router.post('/:id/like', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).json({ message: 'Blog not found' });
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+
+    const uid = new mongoose.Types.ObjectId(req.user.id);
+    const alreadyLiked = blog.likes.some((id) => id.equals(uid));
+    if (alreadyLiked) blog.likes.pull(uid);
+    else blog.likes.push(uid);
+    await blog.save();
+
+    res.json({ likesCount: blog.likes.length, likedByMe: !alreadyLiked, views: blog.views || 0 });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not update like' });
+  }
+});
+
+// GET /api/blogs/:id/comments  (public)
+router.get('/:id/comments', async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).json({ message: 'Blog not found' });
+    const comments = await Comment.find({ blogId: req.params.id }).sort({ createdAt: -1 });
+    res.json(comments);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load comments' });
+  }
+});
+
+// POST /api/blogs/:id/comments  (logged-in users)
+router.post('/:id/comments', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id))
+      return res.status(404).json({ message: 'Blog not found' });
+    const blog = await Blog.findById(req.params.id);
+    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+
+    const text = String(req.body.text || '').trim();
+    if (!text) return res.status(400).json({ message: 'Comment cannot be empty' });
+    if (text.length > 500) return res.status(400).json({ message: 'Comment must be 500 characters or less' });
+
+    const comment = await Comment.create({
+      blogId: blog._id,
+      authorId: req.user.id,
+      authorName: req.user.name,
+      text,
+    });
+    res.status(201).json(comment);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not post comment' });
+  }
+});
+
+// DELETE /api/blogs/:id/comments/:commentId  (only the comment's author)
+router.delete('/:id/comments/:commentId', auth, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.commentId))
+      return res.status(404).json({ message: 'Comment not found' });
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment) return res.status(404).json({ message: 'Comment not found' });
+    if (comment.authorId.toString() !== req.user.id)
+      return res.status(403).json({ message: 'Not allowed' });
+    await comment.deleteOne();
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not delete comment' });
   }
 });
 
@@ -80,7 +185,7 @@ router.post('/', auth, async (req, res) => {
       authorName: req.user.name,
     });
     const created = await withAuthor(Blog.findById(blog._id));
-    res.status(201).json(withAuthorName(created));
+    res.status(201).json(toCard(created, req.user.id));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not create blog' });
@@ -113,14 +218,14 @@ router.put('/:id', auth, async (req, res) => {
 
     await blog.save();
     const updated = await withAuthor(Blog.findById(blog._id));
-    res.json(withAuthorName(updated));
+    res.json(toCard(updated, req.user.id));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not update blog' });
   }
 });
 
-// DELETE /api/blogs/:id  (only the owner)
+// DELETE /api/blogs/:id  (only the owner; also removes its comments)
 router.delete('/:id', auth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id))
@@ -130,6 +235,7 @@ router.delete('/:id', auth, async (req, res) => {
     if (blog.authorId.toString() !== req.user.id)
       return res.status(403).json({ message: 'Not allowed' });
 
+    await Comment.deleteMany({ blogId: blog._id });
     await blog.deleteOne();
     res.json({ message: 'Deleted' });
   } catch (err) {
