@@ -6,13 +6,26 @@ const Blog = require('../models/Blog');
 const router = express.Router();
 const CATEGORIES = ['Technology', 'Lifestyle', 'Education', 'Travel', 'Food', 'Sports', 'Fashion', 'Entertainment', 'Health', 'Other'];
 
+// Adds the author's current name (from User) so renamed users show their new name everywhere
+function withAuthorName(blog) {
+  const obj = blog.toJSON();
+  if (obj.authorId && obj.authorId.name) {
+    obj.authorName = obj.authorId.name;
+  }
+  obj.authorId = obj.authorId && obj.authorId.id ? obj.authorId.id : String(obj.authorId);
+  return obj;
+}
+
+// Loads blogs with the author's name populated
+const withAuthor = (query) => query.populate('authorId', 'name');
+
 // GET /api/blogs?category=Technology  (public)
 router.get('/', async (req, res) => {
   try {
     const { category } = req.query;
     const filter = category && category !== 'All' ? { category } : {};
-    const blogs = await Blog.find(filter).sort({ createdAt: -1 });
-    res.json(blogs);
+    const blogs = await withAuthor(Blog.find(filter).sort({ createdAt: -1 }));
+    res.json(blogs.map(withAuthorName));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load blogs' });
@@ -23,8 +36,8 @@ router.get('/', async (req, res) => {
 // Must stay above "/:id", otherwise "mine" is read as an id
 router.get('/mine', auth, async (req, res) => {
   try {
-    const blogs = await Blog.find({ authorId: req.user.id }).sort({ createdAt: -1 });
-    res.json(blogs);
+    const blogs = await withAuthor(Blog.find({ authorId: req.user.id }).sort({ createdAt: -1 }));
+    res.json(blogs.map(withAuthorName));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load your blogs' });
@@ -36,9 +49,9 @@ router.get('/:id', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id))
       return res.status(404).json({ message: 'Blog not found' });
-    const blog = await Blog.findById(req.params.id);
+    const blog = await withAuthor(Blog.findById(req.params.id));
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
-    res.json(blog);
+    res.json(withAuthorName(blog));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load blog' });
@@ -50,21 +63,22 @@ router.post('/', auth, async (req, res) => {
   try {
     const { title, content, category, featuredImage } = req.body;
     if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
+    if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
     if (featuredImage && !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage))
       return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
     if (featuredImage && featuredImage.length > 3 * 1024 * 1024)
       return res.status(400).json({ message: 'Featured image is too large (max 2 MB)' });
-    if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
 
     const blog = await Blog.create({
       title: title.trim(),
       content: content.trim(),
       category,
+      featuredImage: featuredImage || '',
       authorId: req.user.id,
       authorName: req.user.name,
-      featuredImage: featuredImage || '',
     });
-    res.status(201).json(blog);
+    const created = await withAuthor(Blog.findById(blog._id));
+    res.status(201).json(withAuthorName(created));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not create blog' });
@@ -85,7 +99,6 @@ router.put('/:id', auth, async (req, res) => {
     const { title, content, category, featuredImage } = req.body;
     if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
     if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
-
     if (featuredImage !== undefined && featuredImage !== '' &&
         !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage)) {
       return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
@@ -97,7 +110,8 @@ router.put('/:id', auth, async (req, res) => {
     if (featuredImage !== undefined) blog.featuredImage = featuredImage;
 
     await blog.save();
-    res.json(blog);
+    const updated = await withAuthor(Blog.findById(blog._id));
+    res.json(withAuthorName(updated));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not update blog' });
