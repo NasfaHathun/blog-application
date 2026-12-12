@@ -39,6 +39,7 @@ const ICONS = {
   compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
   'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
   message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
@@ -176,6 +177,14 @@ function plainPreview(src, max = 160) {
   return text.length > max ? text.slice(0, max) + '…' : text;
 }
 
+// Shows a spinner on the "Read more" link while the next page opens
+function markLoading(el) {
+  const target = el.querySelector('.read-more');
+  if (!target || target.classList.contains('is-loading')) return;
+  target.classList.add('is-loading');
+  target.textContent = 'Opening…';
+}
+
 // ---- Blog card ----
 function blogCard(b, withDelete = false) {
   const isDraft = b.status === 'draft';
@@ -196,7 +205,7 @@ function blogCard(b, withDelete = false) {
 
   const link = isDraft
     ? `<div class="card-link">`
-    : `<a class="card-link" href="blog.html?id=${encodeURIComponent(b.id)}">`;
+    : `<a class="card-link" href="blog.html?id=${encodeURIComponent(b.id)}" onclick="markLoading(this)">`;
   const linkEnd = isDraft ? `</div>` : `</a>`;
 
   const actions = withDelete
@@ -224,6 +233,13 @@ function blogCard(b, withDelete = false) {
       ${linkEnd}
       ${actions}
     </article>`;
+}
+
+// Puts a button into a loading state (spinner, disabled) and back
+function setLoading(btn, on) {
+  if (!btn) return;
+  btn.classList.toggle('is-loading', on);
+  btn.disabled = on;
 }
 // ---- Theme (light / dark) ----
 function applyTheme() {
