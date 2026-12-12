@@ -68,7 +68,7 @@
     let showingAll = false;
     let pendingCommentId = null;
     const COMMENT_PREVIEW = 1;
-    const draftKey = `comment-draft-${blogId}`;
+    const draftKey = `comment-draft-${blogId}`;save
 
     // Meta line under the title: author, date, views, likes, comments
     function renderMeta() {
@@ -77,7 +77,7 @@
       if (!el) return;
       el.innerHTML = `
         <span>${icon('user')} ${esc(post.authorName)}</span>
-        <span>${icon('calendar')} ${fmtDate(post.createdAt)}</span>
+        <span>${icon('calendar')} ${fmtDate(post.publishedAt || post.createdAt)}</span>
         <span>${icon('eye')} ${stats.views || 0} views</span>
         <span>${icon('heart')} ${stats.likesCount || 0} likes</span>
         <span>${icon('message')} ${allComments.length} comments</span>`;
