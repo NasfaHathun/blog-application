@@ -9,6 +9,7 @@ const blogSchema = new mongoose.Schema(
     authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     authorName: { type: String, required: true },
     status: { type: String, enum: ['published', 'draft'], default: 'published' },
+    publishedAt: { type: Date, default: null },
     views: { type: Number, default: 0 },
     likes: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   },
