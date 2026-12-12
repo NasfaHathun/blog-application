@@ -39,6 +39,7 @@ function toCard(blog, userId) {
   obj.authorId = author ? author._id.toString() : String(blog.authorId);
   obj.authorName = author ? author.name : blog.authorName;
   obj.status = blog.status || 'published';
+  obj.publishedAt = (blog.publishedAt || blog.createdAt || new Date()).toISOString();
   obj.views = blog.views || 0;
   obj.likesCount = likes.length;
   obj.likedByMe = !!userId && likes.includes(String(userId));
@@ -216,6 +217,7 @@ router.post('/', auth, async (req, res) => {
       category: CATEGORIES.includes(category) ? category : 'Other',
       featuredImage: featuredImage || '',
       status: isDraft ? 'draft' : 'published',
+      publishedAt: isDraft ? null : new Date(),
       authorId: req.user.id,
       authorName: req.user.name,
     });
@@ -246,6 +248,8 @@ router.put('/:id', auth, async (req, res) => {
     blog.title = String(title).trim();
     blog.content = String(content || '').trim();
     blog.category = CATEGORIES.includes(category) ? category : 'Other';
+    if (!isDraft && blog.status === 'draft') blog.publishedAt = new Date();
+    if (!isDraft && !blog.publishedAt) blog.publishedAt = blog.createdAt || new Date();
     blog.status = isDraft ? 'draft' : 'published';
     if (featuredImage !== undefined) blog.featuredImage = featuredImage;
 
