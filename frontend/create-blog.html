@@ -148,6 +148,7 @@
 
     // Editor
     const editor = document.getElementById('editor');
+        setupImageRemoval(editor);
     const count = document.getElementById('count');
     function textLength() {
       return editor.innerText.trim().length;
@@ -289,10 +290,29 @@
     });
     document.getElementById('url-go').addEventListener('click', async () => {
       const raw = urlInput.value.trim();
-      if (!raw) { urlMsg.className = 'msg error'; urlMsg.textContent = 'Please paste an image URL'; return; }
-      urlMsg.className = 'msg'; urlMsg.textContent = 'Checking image…';
+      const goBtn = document.getElementById('url-go');
+
+      if (!raw) {
+        urlMsg.className = 'msg error';
+        urlMsg.textContent = 'Please paste an image URL';
+        return;
+      }
+
+      setLoading(goBtn, true);
+      goBtn.textContent = 'Checking…';
+      urlMsg.className = 'msg';
+      urlMsg.textContent = '';
+
       const result = await checkImageUrl(raw);
-      if (!result.ok) { urlMsg.className = 'msg error'; urlMsg.textContent = result.reason; return; }
+
+      setLoading(goBtn, false);
+      goBtn.textContent = 'Check and insert';
+
+      if (!result.ok) {
+        urlMsg.className = 'msg error';
+        urlMsg.textContent = result.reason;
+        return;
+      }
       insertImageAtCursor(result.url);
     });
 
@@ -432,38 +452,40 @@
     editor.addEventListener('input', () => {
       if (msg.querySelector('.status-line.error')) msg.innerHTML = '';
     });
+    
 
-    // Common publish/draft function
-async function savePost(status) {
-  const msg = document.getElementById('msg');
-  const title = document.getElementById('title').value.trim();
-  const isDraft = status === 'draft';
+    async function savePost(status) {
+      const isDraft = status === 'draft';
+      const btn = document.getElementById(isDraft ? 'save-draft-btn' : 'publish-btn');
+      const title = document.getElementById('title').value.trim();
 
       if (!title) { flagField(document.getElementById('title'), 'Please enter a title'); return; }
-   if (!isDraft && !select.value) { flagField(select, 'Please select a category'); return; }
-    if (!isDraft && !textLength()) { setStatus('Content is required to publish', 'error'); return; }
+      if (!isDraft && !select.value) { flagField(select, 'Please select a category'); return; }
+      if (!isDraft && !textLength()) { setStatus('Content is required to publish', 'error'); return; }
 
-  msg.className = 'msg';
-  msg.textContent = isDraft ? 'Saving draft…' : 'Publishing…';
-  try {
-    const file = featuredInput.files[0];
-    const featuredImage = file ? await readFileAsDataUrl(file) : '';
-    await api('/blogs', {
-      method: 'POST',
-      body: JSON.stringify({
-        title,
-        category: select.value,
-        content: editor.innerHTML,
-        featuredImage,
-        status,
-      }),
-    });
-    location.href = 'dashboard.html';
-  } catch (err) {
-    msg.className = 'msg error';
-    msg.textContent = err.message;
-  }
-}
+      setLoading(btn, true);
+      setStatus(isDraft ? 'Saving draft…' : 'Publishing…', 'working');
+
+      try {
+        const file = featuredInput.files[0];
+        const featuredImage = file ? await readFileAsDataUrl(file) : '';
+        await api('/blogs', {
+          method: 'POST',
+          body: JSON.stringify({
+            title,
+            category: select.value,
+            content: editor.innerHTML,
+            featuredImage,
+            status,
+          }),
+        });
+        setStatus(isDraft ? 'Draft saved' : 'Published successfully', 'ok');
+        setTimeout(() => { location.href = 'dashboard.html'; }, 600);
+      } catch (err) {
+        setLoading(btn, false);
+        setStatus(err.message, 'error');
+      }
+    }
     document.getElementById('form').addEventListener('submit', (e) => {
   e.preventDefault();
   savePost('published');
