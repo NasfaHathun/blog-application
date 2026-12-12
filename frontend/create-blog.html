@@ -63,12 +63,13 @@
         <span id="count">0 / 5000</span>
       </div>
 
+      <p id="msg" class="msg"></p>
       <div class="publish-actions">
         <button type="button" class="btn outline" id="save-draft-btn">Save draft</button>
         <button type="submit" class="btn" id="publish-btn">Publish Blog</button>
       </div>
 
-      <p id="msg" class="msg"></p>
+      
     </form>
   </main>
 
@@ -134,6 +135,7 @@
   <script>
     requireLogin();
 
+    const msg = document.getElementById('msg');
     const MAX = 5000;
     const MAX_FEATURED_BYTES = 2 * 1024 * 1024;
     const MAX_INLINE_BYTES = 1024 * 1024;
@@ -399,16 +401,47 @@
       featuredPreview.innerHTML = '';
     });
 
-  
+      // Shows the message inside the field's wrapper, right under the input
+    function flagField(input, text) {
+      const wrap = input.closest('.input-group') || input.parentElement;
+      input.classList.add('field-error');
+      wrap.querySelectorAll('.field-msg').forEach((m) => m.remove());
+
+      const note = document.createElement('div');
+      note.className = 'field-msg';
+      note.innerHTML = `${icon('alert')} ${esc(text)}`;
+      wrap.insertAdjacentElement('afterend', note);
+      hydrateIcons();
+
+      input.focus();
+      input.addEventListener('input', () => {
+        input.classList.remove('field-error');
+        note.remove();
+      }, { once: true });
+    }
+
+        // Status line with icon, shown above the buttons
+    function setStatus(text, kind) {
+      const icons = { working: 'send', ok: 'check', error: 'alert' };
+      msg.className = 'msg';
+      msg.innerHTML = `<span class="status-line ${kind}">${icon(icons[kind])} ${esc(text)}</span>`;
+      hydrateIcons();
+    }
+
+    // Clear the content error as soon as the user types
+    editor.addEventListener('input', () => {
+      if (msg.querySelector('.status-line.error')) msg.innerHTML = '';
+    });
+
     // Common publish/draft function
 async function savePost(status) {
   const msg = document.getElementById('msg');
   const title = document.getElementById('title').value.trim();
   const isDraft = status === 'draft';
 
-  if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
-  if (!isDraft && !select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
-  if (!isDraft && !textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required to publish'; return; }
+      if (!title) { flagField(document.getElementById('title'), 'Please enter a title'); return; }
+   if (!isDraft && !select.value) { flagField(select, 'Please select a category'); return; }
+    if (!isDraft && !textLength()) { setStatus('Content is required to publish', 'error'); return; }
 
   msg.className = 'msg';
   msg.textContent = isDraft ? 'Saving draft…' : 'Publishing…';
