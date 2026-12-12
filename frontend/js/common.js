@@ -39,6 +39,7 @@ const ICONS = {
   compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
   message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
   camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
@@ -184,14 +185,20 @@ function blogCard(b, withDelete = false) {
         <div class="card-body">
           <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
           <h3>${esc(b.title)}</h3>
-          <div class="meta">${icon('user')} ${esc(b.authorName)} ${icon('calendar')} ${fmtDate(b.createdAt)}</div>
+          <div class="meta">
+            <span>${icon('user')} ${esc(b.authorName)}</span>
+            <span>${icon('calendar')} ${fmtDate(b.createdAt)}</span>
+            <span>${icon('eye')} ${b.views || 0}</span>
+            <span>${icon('heart')} ${b.likesCount || 0}</span>
+          </div>
           <p>${esc(plainPreview(b.content))}</p>
-          <div class="card-stats">${icon('eye')} ${b.views || 0} ${icon('heart')} ${b.likesCount || 0}</div>
+          <span class="read-more">Read more ${icon('arrow-right')}</span>
         </div>
       </a>
       ${withDelete ? `<div class="card-actions"><a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('file-text')} Edit</a><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
     </article>`;
 }
+
 // ---- Theme (light / dark) ----
 function applyTheme() {
   const saved = localStorage.getItem('theme') || 'light';
