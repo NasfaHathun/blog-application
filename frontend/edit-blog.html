@@ -387,19 +387,49 @@
       }
     })();
 
-    // ----- Save (publish or draft) -----
+        // Shows a status message with an icon. kind: 'working' | 'ok' | 'error'
+    function setStatus(text, kind) {
+      const icons = { working: 'send', ok: 'check', error: 'trash' };
+      msg.className = 'msg';
+      msg.innerHTML = `<span class="status-line ${kind}">${icon(icons[kind])} ${esc(text)}</span>`;
+      hydrateIcons();
+    }
+
+    // Puts the clicked button into a loading state
+    function setLoading(btn, on) {
+      btn.classList.toggle('is-loading', on);
+      btn.disabled = on;
+    }
+
+        // ----- Save (publish or draft) -----
+    // Shows a status message with an icon. kind: 'working' | 'ok' | 'error'
+    function setStatus(text, kind) {
+      const icons = { working: 'send', ok: 'check', error: 'trash' };
+      msg.className = 'msg';
+      msg.innerHTML = `<span class="status-line ${kind}">${icon(icons[kind])} ${esc(text)}</span>`;
+      hydrateIcons();
+    }
+
+    // Puts the clicked button into a loading state
+    function setLoading(btn, on) {
+      btn.classList.toggle('is-loading', on);
+      btn.disabled = on;
+    }
+
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const isDraft = currentStatus === 'draft';
+      const btn = document.getElementById(isDraft ? 'edit-publish-draft' : 'edit-submit');
       const title = titleInput.value.trim();
 
-      if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
-      if (!isDraft && !select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
-      if (!isDraft && !textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required to publish'; return; }
-      if (textLength() > MAX) { msg.className = 'msg error'; msg.textContent = `Content must be ${MAX} characters or less`; return; }
+      if (!title) { setStatus('Please enter a title', 'error'); return; }
+      if (!isDraft && !select.value) { setStatus('Please select a category', 'error'); return; }
+      if (!isDraft && !textLength()) { setStatus('Content is required to publish', 'error'); return; }
+      if (textLength() > MAX) { setStatus(`Content must be ${MAX} characters or less`, 'error'); return; }
 
-      msg.className = 'msg';
-      msg.textContent = isDraft ? 'Saving draft…' : 'Saving…';
+      setLoading(btn, true);
+      setStatus(isDraft ? 'Saving draft…' : 'Publishing…', 'working');
+
       try {
         let featuredImage = currentFeatured;
         if (newFeatured) featuredImage = await readFileAsDataUrl(newFeatured);
@@ -414,10 +444,12 @@
             status: currentStatus,
           }),
         });
-        location.href = 'dashboard.html';
+
+        setStatus(isDraft ? 'Draft saved' : 'Published successfully', 'ok');
+        setTimeout(() => { location.href = 'dashboard.html'; }, 600);
       } catch (err) {
-        msg.className = 'msg error';
-        msg.textContent = err.message;
+        setLoading(btn, false);
+        setStatus(err.message, 'error');
       }
     });
 
