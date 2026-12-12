@@ -146,6 +146,7 @@
     });
 
     const editor = document.getElementById('editor');
+        setupImageRemoval(editor);
     const count = document.getElementById('count');
     const titleInput = document.getElementById('title');
     const msg = document.getElementById('msg');
@@ -275,13 +276,31 @@
     });
     document.getElementById('url-go').addEventListener('click', async () => {
       const raw = urlInput.value.trim();
-      if (!raw) { urlMsg.className = 'msg error'; urlMsg.textContent = 'Please paste an image URL'; return; }
-      urlMsg.className = 'msg'; urlMsg.textContent = 'Checking image…';
+      const goBtn = document.getElementById('url-go');
+
+      if (!raw) {
+        urlMsg.className = 'msg error';
+        urlMsg.textContent = 'Please paste an image URL';
+        return;
+      }
+
+      setLoading(goBtn, true);
+      goBtn.textContent = 'Checking…';
+      urlMsg.className = 'msg';
+      urlMsg.textContent = '';
+
       const result = await checkImageUrl(raw);
-      if (!result.ok) { urlMsg.className = 'msg error'; urlMsg.textContent = result.reason; return; }
+
+      setLoading(goBtn, false);
+      goBtn.textContent = 'Check and insert';
+
+      if (!result.ok) {
+        urlMsg.className = 'msg error';
+        urlMsg.textContent = result.reason;
+        return;
+      }
       insertImageAtCursor(result.url);
     });
-
     // ----- Link popup (styled, no browser prompt) -----
     const linkModal = document.getElementById('link-modal');
     const linkInput = document.getElementById('link-url-input-2');
