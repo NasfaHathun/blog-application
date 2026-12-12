@@ -157,6 +157,9 @@
       count.textContent = `${textLength()} / ${MAX}`;
     }
     editor.addEventListener('input', updateCount);
+        editor.addEventListener('input', () => {
+      if (msg.querySelector('.status-line.error')) msg.innerHTML = '';
+    });
 
     editor.addEventListener('paste', (e) => {
       e.preventDefault();
@@ -387,12 +390,32 @@
       }
     })();
 
-        // Shows a status message with an icon. kind: 'working' | 'ok' | 'error'
+
+    // Shows a status message with an icon. kind: 'working' | 'ok' | 'error'
     function setStatus(text, kind) {
-      const icons = { working: 'send', ok: 'check', error: 'trash' };
+      const icons = { working: 'send', ok: 'check', error: 'alert' };
       msg.className = 'msg';
       msg.innerHTML = `<span class="status-line ${kind}">${icon(icons[kind])} ${esc(text)}</span>`;
       hydrateIcons();
+    }
+
+    // Shows the message inside the field's wrapper, right under the input
+    function flagField(input, text) {
+      const wrap = input.closest('.input-group') || input.parentElement;
+      input.classList.add('field-error');
+      wrap.querySelectorAll('.field-msg').forEach((m) => m.remove());
+
+      const note = document.createElement('div');
+      note.className = 'field-msg';
+      note.innerHTML = `${icon('alert')} ${esc(text)}`;
+      wrap.insertAdjacentElement('afterend', note);
+      hydrateIcons();
+
+      input.focus();
+      input.addEventListener('input', () => {
+        input.classList.remove('field-error');
+        note.remove();
+      }, { once: true });
     }
 
     // Puts the clicked button into a loading state
@@ -404,7 +427,7 @@
         // ----- Save (publish or draft) -----
     // Shows a status message with an icon. kind: 'working' | 'ok' | 'error'
     function setStatus(text, kind) {
-      const icons = { working: 'send', ok: 'check', error: 'trash' };
+            const icons = { working: 'send', ok: 'check', error: 'alert' };
       msg.className = 'msg';
       msg.innerHTML = `<span class="status-line ${kind}">${icon(icons[kind])} ${esc(text)}</span>`;
       hydrateIcons();
@@ -422,8 +445,8 @@
       const btn = document.getElementById(isDraft ? 'edit-publish-draft' : 'edit-submit');
       const title = titleInput.value.trim();
 
-      if (!title) { setStatus('Please enter a title', 'error'); return; }
-      if (!isDraft && !select.value) { setStatus('Please select a category', 'error'); return; }
+            if (!title) { flagField(titleInput, 'Please enter a title'); return; }
+            if (!isDraft && !select.value) { flagField(select, 'Please select a category'); return; }
       if (!isDraft && !textLength()) { setStatus('Content is required to publish', 'error'); return; }
       if (textLength() > MAX) { setStatus(`Content must be ${MAX} characters or less`, 'error'); return; }
 
