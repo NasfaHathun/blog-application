@@ -14,7 +14,11 @@
   <main class="container narrow">
     <a class="back-link" href="index.html"><span data-icon="home"></span> Back to all blogs</a>
     <article id="post" class="card article">
-      <p class="muted">Loading…</p>
+      <div class="skeleton title"></div>
+      <div class="skeleton short"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
     </article>
 
     <section class="card comments-card">
@@ -22,6 +26,7 @@
 
       <form id="comment-form" class="comment-form" novalidate>
         <textarea id="comment-text" maxlength="500" placeholder="Write a comment..."></textarea>
+        <p id="comment-msg" class="msg"></p>
         <div class="comment-form-foot">
           <span id="comment-count-chars" class="small-note">0 / 500</span>
           <div class="comment-actions">
@@ -29,7 +34,7 @@
             <button type="submit" class="btn small" id="comment-submit">Post comment</button>
           </div>
         </div>
-        <p id="comment-msg" class="msg"></p>
+        
       </form>
 
       <p id="comment-login" class="muted" hidden>
@@ -62,20 +67,18 @@
     const blogId = new URLSearchParams(location.search).get('id');
     const $ = (id) => document.getElementById(id);
 
-    let post = null;                                   // the blog being shown
+    let post = null;
     let stats = { views: 0, likesCount: 0, likedByMe: false };
     let allComments = [];
     let showingAll = false;
     let pendingCommentId = null;
     const COMMENT_PREVIEW = 1;
-    const draftKey = `comment-draft-${blogId}`;save
+    const draftKey = `comment-draft-${blogId}`;
 
-    // Meta line under the title: author, date, views, likes, comments
+    // ----- Meta line: author, date, views, likes, comments -----
     function renderMeta() {
-      if (!post) return;
-      const el = $('post-meta');
-      if (!el) return;
-      el.innerHTML = `
+      if (!post || !$('post-meta')) return;
+      $('post-meta').innerHTML = `
         <span>${icon('user')} ${esc(post.authorName)}</span>
         <span>${icon('calendar')} ${fmtDate(post.publishedAt || post.createdAt)}</span>
         <span>${icon('eye')} ${stats.views || 0} views</span>
@@ -84,6 +87,7 @@
       hydrateIcons();
     }
 
+    // ----- Like button -----
     function renderLike() {
       const btn = $('like-btn');
       if (!btn) return;
@@ -94,7 +98,7 @@
     async function toggleLike() {
       if (!getToken()) { location.href = 'login.html'; return; }
       const btn = $('like-btn');
-      btn.disabled = true;
+      setLoading(btn, true);
       try {
         const r = await api(`/blogs/${encodeURIComponent(blogId)}/like`, { method: 'POST' });
         stats.likesCount = r.likesCount;
@@ -104,10 +108,11 @@
       } catch (e) {
         alert(e.message);
       } finally {
-        btn.disabled = false;
+        setLoading(btn, false);
       }
     }
 
+    // ----- Comments -----
     function commentItem(c) {
       const mine = getUser() && getUser().id === c.authorId;
       return `
@@ -133,7 +138,7 @@
       const toggle = $('comment-toggle');
       if (allComments.length > COMMENT_PREVIEW) {
         toggle.hidden = false;
-        toggle.textContent = showingAll ? 'Show less' : 'Show all comments';
+        toggle.textContent = showingAll ? 'Show less' : 'Show more';
       } else {
         toggle.hidden = true;
       }
@@ -177,6 +182,7 @@
     $('confirm-yes').addEventListener('click', async () => {
       if (!pendingCommentId) return;
       const id = pendingCommentId;
+      setLoading($('confirm-yes'), true);
       try {
         await api(`/blogs/${encodeURIComponent(blogId)}/comments/${id}`, { method: 'DELETE' });
         closeConfirm();
@@ -184,10 +190,29 @@
       } catch (e) {
         closeConfirm();
         alert(e.message);
+      } finally {
+        setLoading($('confirm-yes'), false);
       }
     });
 
-    // Comment form: only for logged-in users
+        // Status line with icon, shown above the comment buttons
+    function setCommentStatus(text, kind) {
+      const box = $('comment-msg');
+      box.className = 'msg';
+      box.innerHTML = `<span class="status-line ${kind}">${icon(kind === 'ok' ? 'check' : 'alert')} ${esc(text)}</span>`;
+      hydrateIcons();
+      if (kind === 'ok') {
+        setTimeout(() => { if (box.querySelector('.status-line.ok')) box.innerHTML = ''; }, 2500);
+      }
+    }
+
+    // Error hides as soon as the user types
+    commentBox.addEventListener('input', () => {
+      const box = $('comment-msg');
+      if (box.querySelector('.status-line.error')) box.innerHTML = '';
+    });
+
+    // ----- Comment form (logged-in users only) -----
     if (getToken()) {
       $('comment-login').hidden = true;
     } else {
@@ -195,7 +220,7 @@
       $('comment-login').hidden = false;
     }
 
-    // Draft: keep unsent text per blog, so it survives page reloads
+    // Draft: unsent text is kept per blog, so it survives reloads
     const commentBox = $('comment-text');
     commentBox.value = localStorage.getItem(draftKey) || '';
     $('comment-count-chars').textContent = `${commentBox.value.length} / 500`;
@@ -206,24 +231,22 @@
 
     $('comment-save-draft').addEventListener('click', () => {
       if (!commentBox.value.trim()) {
-        $('comment-msg').className = 'msg error';
-        $('comment-msg').textContent = 'Nothing to save as draft';
+            setCommentStatus('Nothing to save as draft', 'error');
         return;
       }
       localStorage.setItem(draftKey, commentBox.value);
-      $('comment-msg').className = 'msg ok';
-      $('comment-msg').textContent = 'Draft saved';
+        setCommentStatus('Draft saved', 'ok');
     });
 
     $('comment-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const text = commentBox.value.trim();
       if (!text) {
-        $('comment-msg').className = 'msg error';
-        $('comment-msg').textContent = 'Please write a comment';
+         setCommentStatus('Please write a comment', 'error');
         return;
       }
-      $('comment-submit').disabled = true;
+      const btn = $('comment-submit');
+      setLoading(btn, true);
       try {
         await api(`/blogs/${encodeURIComponent(blogId)}/comments`, {
           method: 'POST',
@@ -232,17 +255,16 @@
         commentBox.value = '';
         localStorage.removeItem(draftKey);
         $('comment-count-chars').textContent = '0 / 500';
-        $('comment-msg').textContent = '';
+                $('comment-msg').innerHTML = '';
         loadComments();
       } catch (err) {
-        $('comment-msg').className = 'msg error';
-        $('comment-msg').textContent = err.message;
+        setCommentStatus(err.message, 'error');
       } finally {
-        $('comment-submit').disabled = false;
+        setLoading(btn, false);
       }
     });
 
-    // Load the blog, count this view, then load comments
+    // ----- Load the blog, count the view, then load comments -----
     (async () => {
       if (!blogId) {
         $('post').innerHTML = '<p>No blog selected.</p>';
