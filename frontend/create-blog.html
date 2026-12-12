@@ -63,7 +63,11 @@
         <span id="count">0 / 5000</span>
       </div>
 
-      <button class="btn" type="submit"><span data-icon="send"></span> Publish Blog</button>
+      <div class="publish-actions">
+        <button type="button" class="btn outline" id="save-draft-btn">Save draft</button>
+        <button type="submit" class="btn" id="publish-btn">Publish Blog</button>
+      </div>
+
       <p id="msg" class="msg"></p>
     </form>
   </main>
@@ -302,7 +306,7 @@
         setTimeout(() => note.remove(), 300);
       }, 2800);
     }
-    
+
     // Link popup
     const linkModal = document.getElementById('link-modal');
     const linkInput = document.getElementById('link-url-input');
@@ -395,30 +399,43 @@
       featuredPreview.innerHTML = '';
     });
 
-    // Publish
-    document.getElementById('form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('msg');
-      const title = document.getElementById('title').value.trim();
+  
+    // Common publish/draft function
+async function savePost(status) {
+  const msg = document.getElementById('msg');
+  const title = document.getElementById('title').value.trim();
+  const isDraft = status === 'draft';
 
-      if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
-      if (!select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
-      if (!textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required'; return; }
-      if (textLength() > MAX) { msg.className = 'msg error'; msg.textContent = `Content must be ${MAX} characters or less`; return; }
+  if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
+  if (!isDraft && !select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
+  if (!isDraft && !textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required to publish'; return; }
 
-      msg.className = 'msg'; msg.textContent = 'Publishing…';
-      try {
-        const file = featuredInput.files[0];
-        const featuredImage = file ? await readFileAsDataUrl(file) : '';
-        await api('/blogs', {
-          method: 'POST',
-          body: JSON.stringify({ title, category: select.value, content: editor.innerHTML, featuredImage }),
-        });
-        location.href = 'dashboard.html';
-      } catch (err) {
-        msg.className = 'msg error'; msg.textContent = err.message;
-      }
+  msg.className = 'msg';
+  msg.textContent = isDraft ? 'Saving draft…' : 'Publishing…';
+  try {
+    const file = featuredInput.files[0];
+    const featuredImage = file ? await readFileAsDataUrl(file) : '';
+    await api('/blogs', {
+      method: 'POST',
+      body: JSON.stringify({
+        title,
+        category: select.value,
+        content: editor.innerHTML,
+        featuredImage,
+        status,
+      }),
     });
+    location.href = 'dashboard.html';
+  } catch (err) {
+    msg.className = 'msg error';
+    msg.textContent = err.message;
+  }
+}
+    document.getElementById('form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  savePost('published');
+});
+document.getElementById('save-draft-btn').addEventListener('click', () => savePost('draft'));
   </script>
 </body>
 </html>
