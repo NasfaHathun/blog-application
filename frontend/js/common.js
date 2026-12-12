@@ -178,27 +178,48 @@ function plainPreview(src, max = 160) {
 
 // ---- Blog card ----
 function blogCard(b, withDelete = false) {
+  const isDraft = b.status === 'draft';
+    const badge = `<span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>`;
+
+
+  const stats = isDraft ? '' : `
+            <span>${icon('eye')} ${b.views || 0}</span>
+            <span>${icon('heart')} ${b.likesCount || 0}</span>`;
+
+  const readMore = isDraft
+    ? `<span class="read-more draft-tag">${icon('file-text')} Draft</span>`
+    : `<span class="read-more">Read more ${icon('arrow-right')}</span>`;
+
+  const link = isDraft
+    ? `<div class="card-link">`
+    : `<a class="card-link" href="blog.html?id=${encodeURIComponent(b.id)}">`;
+  const linkEnd = isDraft ? `</div>` : `</a>`;
+
+  const actions = withDelete
+    ? `<div class="card-actions">
+         ${isDraft ? `<a class="btn small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('send')} Publish</a>` : `<a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('file-text')} Edit</a>`}
+         <button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button>
+       </div>`
+    : '';
+
   return `
     <article class="card">
-      <a class="card-link" href="blog.html?id=${encodeURIComponent(b.id)}">
+      ${link}
         <img class="card-img" src="${b.featuredImage || blogImage(b)}" alt="${esc(b.title)}" loading="lazy" />
         <div class="card-body">
-          <span class="badge">${icon('tag')} ${esc(b.category || 'Other')}</span>
+          ${badge}
           <h3>${esc(b.title)}</h3>
           <div class="meta">
             <span>${icon('user')} ${esc(b.authorName)}</span>
-            <span>${icon('calendar')} ${fmtDate(b.createdAt)}</span>
-            <span>${icon('eye')} ${b.views || 0}</span>
-            <span>${icon('heart')} ${b.likesCount || 0}</span>
+            <span>${icon('calendar')} ${fmtDate(b.publishedAt || b.createdAt)}</span>
           </div>
-          <p>${esc(plainPreview(b.content))}</p>
-          <span class="read-more">Read more ${icon('arrow-right')}</span>
+          ${isDraft ? '' : `<p>${esc(plainPreview(b.content))}</p>`}
+          ${readMore}
         </div>
-      </a>
-      ${withDelete ? `<div class="card-actions"><a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('file-text')} Edit</a><button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button></div>` : ''}
+      ${linkEnd}
+      ${actions}
     </article>`;
 }
-
 // ---- Theme (light / dark) ----
 function applyTheme() {
   const saved = localStorage.getItem('theme') || 'light';
