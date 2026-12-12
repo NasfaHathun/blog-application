@@ -56,6 +56,8 @@
       e.preventDefault();
       const msg = document.getElementById('msg');
       msg.className = 'msg'; msg.textContent = 'Please wait…';
+      const btn = e.submitter || document.querySelector('button[type="submit"]');
+setLoading(btn, true);
       try {
         const data = await api('/auth/login', {
           method: 'POST',
