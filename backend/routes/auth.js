@@ -63,13 +63,15 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET /api/auth/me  (logged-in user's full profile)
+// GET /api/auth/me  (logged-in user's profile, with totals across their blogs)
 router.get('/me', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    const blogCount = await Blog.countDocuments({ authorId: user._id });
+    const blogs = await Blog.find({ authorId: user._id }, 'views likes');
+    const totalViews = blogs.reduce((sum, b) => sum + (b.views || 0), 0);
+    const totalLikes = blogs.reduce((sum, b) => sum + (b.likes || []).length, 0);
 
     res.json({
       id: user._id.toString(),
@@ -79,7 +81,9 @@ router.get('/me', auth, async (req, res) => {
       avatar: user.avatar || '',
       cover: user.cover || '',
       joinedAt: user.createdAt.toISOString(),
-      blogCount,
+      blogCount: blogs.length,
+      totalViews,
+      totalLikes,
     });
   } catch (err) {
     console.error(err);
