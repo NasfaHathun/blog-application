@@ -72,6 +72,7 @@
     let allComments = [];
     let showingAll = false;
     let pendingCommentId = null;
+    let justPosted = false;
     const COMMENT_PREVIEW = 1;
     const draftKey = `comment-draft-${blogId}`;
 
@@ -142,6 +143,11 @@
       } else {
         toggle.hidden = true;
       }
+            if (justPosted) {
+        const first = document.querySelector('#comment-list .comment-item');
+        if (first) first.classList.add('comment-new');
+        justPosted = false;
+      }
       hydrateIcons();
       renderMeta();
     }
@@ -206,11 +212,6 @@
       }
     }
 
-    // Error hides as soon as the user types
-    commentBox.addEventListener('input', () => {
-      const box = $('comment-msg');
-      if (box.querySelector('.status-line.error')) box.innerHTML = '';
-    });
 
     // ----- Comment form (logged-in users only) -----
     if (getToken()) {
@@ -222,6 +223,11 @@
 
     // Draft: unsent text is kept per blog, so it survives reloads
     const commentBox = $('comment-text');
+        // Error hides as soon as the user types
+    commentBox.addEventListener('input', () => {
+      const box = $('comment-msg');
+      if (box.querySelector('.status-line.error')) box.innerHTML = '';
+    });
     commentBox.value = localStorage.getItem(draftKey) || '';
     $('comment-count-chars').textContent = `${commentBox.value.length} / 500`;
     commentBox.addEventListener('input', () => {
@@ -255,7 +261,8 @@
         commentBox.value = '';
         localStorage.removeItem(draftKey);
         $('comment-count-chars').textContent = '0 / 500';
-                $('comment-msg').innerHTML = '';
+        setCommentStatus('Comment posted', 'ok');
+        justPosted = true;
         loadComments();
       } catch (err) {
         setCommentStatus(err.message, 'error');
