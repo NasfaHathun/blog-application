@@ -19,6 +19,17 @@ function optionalUserId(req) {
   }
 }
 
+function ownerIdOf(blog) {
+  const a = blog.authorId;
+  return a && a._id ? a._id.toString() : String(a);
+}
+
+// Drafts are visible only to their owner. Old blogs without a status count as published.
+function canView(blog, userId) {
+  if (blog.status !== 'draft') return true;
+  return !!userId && ownerIdOf(blog) === String(userId);
+}
+
 // Converts a blog document into the JSON the frontend uses
 function toCard(blog, userId) {
   const author = blog.authorId && blog.authorId.name ? blog.authorId : null;
@@ -26,7 +37,8 @@ function toCard(blog, userId) {
   const likes = (blog.likes || []).map((id) => id.toString());
 
   obj.authorId = author ? author._id.toString() : String(blog.authorId);
-  obj.authorName = author ? author.name : blog.authorName; // always the author's current name
+  obj.authorName = author ? author.name : blog.authorName;
+  obj.status = blog.status || 'published';
   obj.views = blog.views || 0;
   obj.likesCount = likes.length;
   obj.likedByMe = !!userId && likes.includes(String(userId));
@@ -35,11 +47,27 @@ function toCard(blog, userId) {
 
 const withAuthor = (query) => query.populate('authorId', 'name');
 
-// GET /api/blogs?category=Technology  (public)
+// Validates the fields. Drafts only need a title, publishing needs everything.
+function validateBlog(body, isDraft) {
+  const { title, content, category, featuredImage } = body;
+  if (!title || !String(title).trim()) return 'Title is required';
+  if (!isDraft) {
+    if (!content || !String(content).trim()) return 'Content is required to publish';
+    if (!CATEGORIES.includes(category)) return 'Please select a valid category';
+  }
+  if (featuredImage && !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage))
+    return 'Featured image must be a PNG, JPG, GIF or WebP file';
+  if (featuredImage && featuredImage.length > 3 * 1024 * 1024)
+    return 'Featured image is too large (max 2 MB)';
+  return null;
+}
+
+// GET /api/blogs?category=Technology  (public: published blogs only)
 router.get('/', async (req, res) => {
   try {
     const { category } = req.query;
-    const filter = category && category !== 'All' ? { category } : {};
+    const filter = { status: { $ne: 'draft' } };
+    if (category && category !== 'All') filter.category = category;
     const blogs = await withAuthor(Blog.find(filter).sort({ createdAt: -1 }));
     const userId = optionalUserId(req);
     res.json(blogs.map((b) => toCard(b, userId)));
@@ -49,7 +77,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/blogs/mine  (logged-in user's blogs)
+// GET /api/blogs/mine  (logged-in user's blogs, including their drafts)
 // Must stay above "/:id", otherwise "mine" is read as an id
 router.get('/mine', auth, async (req, res) => {
   try {
@@ -61,27 +89,31 @@ router.get('/mine', auth, async (req, res) => {
   }
 });
 
-// GET /api/blogs/:id  (public: one blog)
+// GET /api/blogs/:id  (public, drafts only for the owner)
 router.get('/:id', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id))
       return res.status(404).json({ message: 'Blog not found' });
+    const userId = optionalUserId(req);
     const blog = await withAuthor(Blog.findById(req.params.id));
-    if (!blog) return res.status(404).json({ message: 'Blog not found' });
-    res.json(toCard(blog, optionalUserId(req)));
+    if (!blog || !canView(blog, userId)) return res.status(404).json({ message: 'Blog not found' });
+    res.json(toCard(blog, userId));
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not load blog' });
   }
 });
 
-// POST /api/blogs/:id/view  (public: adds one view)
+// POST /api/blogs/:id/view  (public: adds one view to a published blog)
 router.post('/:id/view', async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id))
       return res.status(404).json({ message: 'Blog not found' });
-    const blog = await Blog.findByIdAndUpdate(req.params.id, { $inc: { views: 1 } }, { new: true });
-    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+    const blog = await Blog.findById(req.params.id);
+    if (!blog || !canView(blog, optionalUserId(req)))
+      return res.status(404).json({ message: 'Blog not found' });
+    blog.views = (blog.views || 0) + 1;
+    await blog.save();
     res.json({ views: blog.views });
   } catch (err) {
     console.error(err);
@@ -95,7 +127,7 @@ router.post('/:id/like', auth, async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id))
       return res.status(404).json({ message: 'Blog not found' });
     const blog = await Blog.findById(req.params.id);
-    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+    if (!blog || !canView(blog, req.user.id)) return res.status(404).json({ message: 'Blog not found' });
 
     const uid = new mongoose.Types.ObjectId(req.user.id);
     const alreadyLiked = blog.likes.some((id) => id.equals(uid));
@@ -110,12 +142,19 @@ router.post('/:id/like', auth, async (req, res) => {
   }
 });
 
+// Loads a blog and checks the caller may see it (used by comment routes)
+async function findVisibleBlog(id, userId) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  const blog = await Blog.findById(id);
+  return blog && canView(blog, userId) ? blog : null;
+}
+
 // GET /api/blogs/:id/comments  (public)
 router.get('/:id/comments', async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id))
-      return res.status(404).json({ message: 'Blog not found' });
-    const comments = await Comment.find({ blogId: req.params.id }).sort({ createdAt: -1 });
+    const blog = await findVisibleBlog(req.params.id, optionalUserId(req));
+    if (!blog) return res.status(404).json({ message: 'Blog not found' });
+    const comments = await Comment.find({ blogId: blog._id }).sort({ createdAt: -1 });
     res.json(comments);
   } catch (err) {
     console.error(err);
@@ -126,9 +165,7 @@ router.get('/:id/comments', async (req, res) => {
 // POST /api/blogs/:id/comments  (logged-in users)
 router.post('/:id/comments', auth, async (req, res) => {
   try {
-    if (!mongoose.isValidObjectId(req.params.id))
-      return res.status(404).json({ message: 'Blog not found' });
-    const blog = await Blog.findById(req.params.id);
+    const blog = await findVisibleBlog(req.params.id, req.user.id);
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
 
     const text = String(req.body.text || '').trim();
@@ -165,22 +202,20 @@ router.delete('/:id/comments/:commentId', auth, async (req, res) => {
   }
 });
 
-// POST /api/blogs  (create)
+// POST /api/blogs  (create: status "draft" or "published")
 router.post('/', auth, async (req, res) => {
   try {
-    const { title, content, category, featuredImage } = req.body;
-    if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
-    if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
-    if (featuredImage && !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage))
-      return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
-    if (featuredImage && featuredImage.length > 3 * 1024 * 1024)
-      return res.status(400).json({ message: 'Featured image is too large (max 2 MB)' });
+    const isDraft = req.body.status === 'draft';
+    const error = validateBlog(req.body, isDraft);
+    if (error) return res.status(400).json({ message: error });
 
+    const { title, content, category, featuredImage } = req.body;
     const blog = await Blog.create({
-      title: title.trim(),
-      content: content.trim(),
-      category,
+      title: String(title).trim(),
+      content: String(content || '').trim(),
+      category: CATEGORIES.includes(category) ? category : 'Other',
       featuredImage: featuredImage || '',
+      status: isDraft ? 'draft' : 'published',
       authorId: req.user.id,
       authorName: req.user.name,
     });
@@ -192,7 +227,7 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
-// PUT /api/blogs/:id  (only the owner can edit)
+// PUT /api/blogs/:id  (only the owner; can also switch between draft and published)
 router.put('/:id', auth, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id))
@@ -200,20 +235,18 @@ router.put('/:id', auth, async (req, res) => {
 
     const blog = await Blog.findById(req.params.id);
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
-    if (blog.authorId.toString() !== req.user.id)
+    if (ownerIdOf(blog) !== req.user.id)
       return res.status(403).json({ message: 'Not allowed' });
 
-    const { title, content, category, featuredImage } = req.body;
-    if (!title || !content) return res.status(400).json({ message: 'Title and content are required' });
-    if (!CATEGORIES.includes(category)) return res.status(400).json({ message: 'Please select a valid category' });
-    if (featuredImage !== undefined && featuredImage !== '' &&
-        !/^data:image\/(png|jpeg|jpg|gif|webp);base64,/.test(featuredImage)) {
-      return res.status(400).json({ message: 'Featured image must be a PNG, JPG, GIF or WebP file' });
-    }
+    const isDraft = req.body.status === 'draft';
+    const error = validateBlog(req.body, isDraft);
+    if (error) return res.status(400).json({ message: error });
 
-    blog.title = title.trim();
-    blog.content = content.trim();
-    blog.category = category;
+    const { title, content, category, featuredImage } = req.body;
+    blog.title = String(title).trim();
+    blog.content = String(content || '').trim();
+    blog.category = CATEGORIES.includes(category) ? category : 'Other';
+    blog.status = isDraft ? 'draft' : 'published';
     if (featuredImage !== undefined) blog.featuredImage = featuredImage;
 
     await blog.save();
@@ -232,7 +265,7 @@ router.delete('/:id', auth, async (req, res) => {
       return res.status(404).json({ message: 'Blog not found' });
     const blog = await Blog.findById(req.params.id);
     if (!blog) return res.status(404).json({ message: 'Blog not found' });
-    if (blog.authorId.toString() !== req.user.id)
+    if (ownerIdOf(blog) !== req.user.id)
       return res.status(403).json({ message: 'Not allowed' });
 
     await Comment.deleteMany({ blogId: blog._id });
