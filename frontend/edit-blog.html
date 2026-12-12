@@ -51,6 +51,8 @@
           <button type="button" class="tool" data-cmd="italic" title="Italic"><span data-icon="italic"></span></button>
           <button type="button" class="tool" data-cmd="insertUnorderedList" title="Bullet list"><span data-icon="list"></span></button>
           <button type="button" class="tool tool-text" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+          <button type="button" class="tool" data-action="link" title="Insert link"><span data-icon="link"></span></button>
+          <button type="button" class="tool" data-action="image" title="Insert image"><span data-icon="image"></span></button>
         </div>
         <div id="editor" contenteditable="true"></div>
       </div>
@@ -60,21 +62,81 @@
         <span id="count">0 / 5000</span>
       </div>
 
-      <button class="btn" type="submit"><span data-icon="send"></span> Save Changes</button>
       <p id="msg" class="msg"></p>
+      <div class="publish-actions">
+        <button type="button" class="btn outline" id="edit-publish-draft">Save as draft</button>
+        <button type="submit" class="btn" id="edit-submit"><span data-icon="check"></span> Save Changes</button>
+      </div>
     </form>
   </main>
+
+  <!-- Image insert popup -->
+  <div id="img-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Insert Image</h3>
+        <button type="button" class="modal-close" id="modal-close" aria-label="Close">×</button>
+      </div>
+
+      <div id="img-options" class="img-options">
+        <button type="button" class="img-option" id="opt-upload">
+          <span data-icon="image"></span>
+          <div class="opt-text">
+            <strong>Upload from device</strong>
+            <small>Choose an image from your computer (max 1 MB)</small>
+          </div>
+        </button>
+        <button type="button" class="img-option" id="opt-url">
+          <span data-icon="link"></span>
+          <div class="opt-text">
+            <strong>Insert image URL</strong>
+            <small>Paste an https:// image link</small>
+          </div>
+        </button>
+      </div>
+
+      <div id="img-url-panel" hidden>
+        <label for="img-url-input">Image URL</label>
+        <input id="img-url-input" type="url" placeholder="https://example.com/photo.jpg" />
+        <div class="modal-actions">
+          <button type="button" class="btn outline small" id="url-back">Back</button>
+          <button type="button" class="btn small" id="url-go">Check and insert</button>
+        </div>
+        <p id="url-msg" class="msg"></p>
+      </div>
+
+      <input id="img-file" type="file" accept="image/*" hidden />
+    </div>
+  </div>
+
+  <!-- Link insert popup -->
+  <div id="link-modal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Insert Link</h3>
+        <button type="button" class="modal-close" id="link-close" aria-label="Close">×</button>
+      </div>
+      <label for="link-url-input-2">Link address</label>
+      <input id="link-url-input-2" type="url" placeholder="https://example.com" />
+      <p id="link-msg" class="msg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn outline small" id="link-cancel">Cancel</button>
+        <button type="button" class="btn small" id="link-ok">Insert link</button>
+      </div>
+    </div>
+  </div>
 
   <footer>© 2026 BlogSpace</footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-  
   <script src="js/common.js"></script>
   <script>
     requireLogin();
 
     const MAX = 5000;
     const MAX_FEATURED_BYTES = 2 * 1024 * 1024;
+    const MAX_INLINE_BYTES = 1024 * 1024;
+    let currentStatus = 'published';
     const id = new URLSearchParams(location.search).get('id');
     if (!id) location.href = 'dashboard.html';
 
@@ -101,6 +163,7 @@
       document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
     });
 
+    // Bold, italic and lists
     document.querySelectorAll('.tool[data-cmd]').forEach((btn) => {
       btn.addEventListener('mousedown', (e) => e.preventDefault());
       btn.addEventListener('click', () => {
@@ -110,7 +173,160 @@
       });
     });
 
-    // Featured image: keep the current one unless a new file is chosen
+    // Remember the cursor position while a popup takes focus
+    let savedRange = null;
+    function saveSelection() {
+      const sel = window.getSelection();
+      savedRange = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    }
+    function restoreSelection() {
+      editor.focus();
+      if (!savedRange) return;
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange);
+    }
+
+    // Small notice shown on the page (no browser alert box)
+    function showNotice(text) {
+      const note = document.createElement('div');
+      note.className = 'notice';
+      note.textContent = text;
+      document.body.appendChild(note);
+      setTimeout(() => note.classList.add('show'), 10);
+      setTimeout(() => {
+        note.classList.remove('show');
+        setTimeout(() => note.remove(), 300);
+      }, 2800);
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the image file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function checkImageUrl(url) {
+      return new Promise((resolve) => {
+        let parsed;
+        try { parsed = new URL(url); } catch { return resolve({ ok: false, reason: 'Invalid URL format.' }); }
+        if (parsed.protocol !== 'https:') return resolve({ ok: false, reason: 'The URL must start with https://' });
+        const img = new Image();
+        const timer = setTimeout(() => { img.src = ''; resolve({ ok: false, reason: 'The image took too long to load.' }); }, 8000);
+        img.onload = () => { clearTimeout(timer); resolve({ ok: true, url: parsed.href }); };
+        img.onerror = () => { clearTimeout(timer); resolve({ ok: false, reason: 'This URL does not point to a loadable image.' }); };
+        img.src = parsed.href;
+      });
+    }
+
+    // ----- Image popup -----
+    const modal = document.getElementById('img-modal');
+    const imgOptions = document.getElementById('img-options');
+    const urlPanel = document.getElementById('img-url-panel');
+    const urlInput = document.getElementById('img-url-input');
+    const urlMsg = document.getElementById('url-msg');
+    const imgFile = document.getElementById('img-file');
+
+    function insertImageAtCursor(src) {
+      restoreSelection();
+      document.execCommand('insertImage', false, src);
+      updateCount();
+      modal.hidden = true;
+    }
+
+    document.querySelector('.tool[data-action="image"]').addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector('.tool[data-action="image"]').addEventListener('click', () => {
+      saveSelection();
+      imgOptions.hidden = false;
+      urlPanel.hidden = true;
+      urlMsg.textContent = '';
+      urlInput.value = '';
+      imgFile.value = '';
+      modal.hidden = false;
+    });
+    document.getElementById('modal-close').addEventListener('click', () => { modal.hidden = true; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+
+    document.getElementById('opt-upload').addEventListener('click', () => imgFile.click());
+    imgFile.addEventListener('change', async () => {
+      const file = imgFile.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/') || file.size > MAX_INLINE_BYTES) {
+        showNotice('Please choose an image of 1 MB or smaller');
+        return;
+      }
+      insertImageAtCursor(await readFileAsDataUrl(file));
+    });
+
+    document.getElementById('opt-url').addEventListener('click', () => {
+      imgOptions.hidden = true;
+      urlPanel.hidden = false;
+      urlInput.focus();
+    });
+    document.getElementById('url-back').addEventListener('click', () => {
+      urlPanel.hidden = true;
+      imgOptions.hidden = false;
+    });
+    document.getElementById('url-go').addEventListener('click', async () => {
+      const raw = urlInput.value.trim();
+      if (!raw) { urlMsg.className = 'msg error'; urlMsg.textContent = 'Please paste an image URL'; return; }
+      urlMsg.className = 'msg'; urlMsg.textContent = 'Checking image…';
+      const result = await checkImageUrl(raw);
+      if (!result.ok) { urlMsg.className = 'msg error'; urlMsg.textContent = result.reason; return; }
+      insertImageAtCursor(result.url);
+    });
+
+    // ----- Link popup (styled, no browser prompt) -----
+    const linkModal = document.getElementById('link-modal');
+    const linkInput = document.getElementById('link-url-input-2');
+    const linkMsg = document.getElementById('link-msg');
+
+    function closeLinkModal() {
+      linkModal.hidden = true;
+    }
+
+    document.querySelector('.tool[data-action="link"]').addEventListener('mousedown', (e) => e.preventDefault());
+    document.querySelector('.tool[data-action="link"]').addEventListener('click', () => {
+      saveSelection();
+      if (!savedRange || savedRange.collapsed) {
+        showNotice('Select some text in the content first, then click the link button.');
+        return;
+      }
+      linkInput.value = '';
+      linkMsg.textContent = '';
+      linkModal.hidden = false;
+      linkInput.focus();
+    });
+
+    document.getElementById('link-close').addEventListener('click', closeLinkModal);
+    document.getElementById('link-cancel').addEventListener('click', closeLinkModal);
+    linkModal.addEventListener('click', (e) => { if (e.target === linkModal) closeLinkModal(); });
+
+    document.getElementById('link-ok').addEventListener('click', () => {
+      const raw = linkInput.value.trim();
+      let parsed;
+      try {
+        parsed = new URL(raw);
+      } catch {
+        linkMsg.className = 'msg error';
+        linkMsg.textContent = 'This is not a valid web address.';
+        return;
+      }
+      if (parsed.protocol !== 'https:') {
+        linkMsg.className = 'msg error';
+        linkMsg.textContent = 'The link must start with https://';
+        return;
+      }
+      restoreSelection();
+      document.execCommand('createLink', false, parsed.href);
+      updateCount();
+      closeLinkModal();
+    });
+
+    // ----- Featured image -----
     let currentFeatured = '';
     let newFeatured = null;
     const featuredInput = document.getElementById('featured');
@@ -122,7 +338,7 @@
       const file = featuredInput.files[0];
       if (!file) return;
       if (!file.type.startsWith('image/') || file.size > MAX_FEATURED_BYTES) {
-        alert('Please choose an image file of 2 MB or smaller');
+        showNotice('Please choose an image file of 2 MB or smaller');
         featuredInput.value = '';
         return;
       }
@@ -143,16 +359,7 @@
       featuredPreview.innerHTML = '';
     });
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Could not read the image file'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    // Load the existing blog into the form
+    // ----- Load the existing blog into the form -----
     (async () => {
       try {
         const b = await api('/blogs/' + encodeURIComponent(id));
@@ -161,8 +368,11 @@
           return;
         }
         titleInput.value = b.title;
+        currentStatus = b.status || 'published';
         select.value = b.category || '';
-        editor.innerHTML = /<\/?[a-z][\s\S]*>/i.test(b.content) ? DOMPurify.sanitize(b.content) : renderMarkdown(b.content);
+        editor.innerHTML = /<\/?[a-z][\s\S]*>/i.test(b.content)
+          ? DOMPurify.sanitize(b.content)
+          : renderMarkdown(b.content);
         currentFeatured = b.featuredImage || '';
         if (currentFeatured) {
           featuredName.textContent = 'Current image';
@@ -172,31 +382,53 @@
         }
         updateCount();
       } catch (e) {
-        msg.className = 'msg error'; msg.textContent = e.message;
+        msg.className = 'msg error';
+        msg.textContent = e.message;
       }
     })();
 
+    // ----- Save (publish or draft) -----
     document.getElementById('form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const isDraft = currentStatus === 'draft';
       const title = titleInput.value.trim();
+
       if (!title) { msg.className = 'msg error'; msg.textContent = 'Please enter a title'; return; }
-      if (!select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
-      if (!textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required'; return; }
+      if (!isDraft && !select.value) { msg.className = 'msg error'; msg.textContent = 'Please select a category'; return; }
+      if (!isDraft && !textLength()) { msg.className = 'msg error'; msg.textContent = 'Content is required to publish'; return; }
       if (textLength() > MAX) { msg.className = 'msg error'; msg.textContent = `Content must be ${MAX} characters or less`; return; }
 
-      msg.className = 'msg'; msg.textContent = 'Saving…';
+      msg.className = 'msg';
+      msg.textContent = isDraft ? 'Saving draft…' : 'Saving…';
       try {
         let featuredImage = currentFeatured;
         if (newFeatured) featuredImage = await readFileAsDataUrl(newFeatured);
 
         await api('/blogs/' + encodeURIComponent(id), {
           method: 'PUT',
-          body: JSON.stringify({ title, category: select.value, content: editor.innerHTML, featuredImage }),
+          body: JSON.stringify({
+            title,
+            category: select.value,
+            content: editor.innerHTML,
+            featuredImage,
+            status: currentStatus,
+          }),
         });
         location.href = 'dashboard.html';
       } catch (err) {
-        msg.className = 'msg error'; msg.textContent = err.message;
+        msg.className = 'msg error';
+        msg.textContent = err.message;
       }
+    });
+
+    document.getElementById('edit-publish-draft').addEventListener('click', () => {
+      currentStatus = 'draft';
+      document.getElementById('form').requestSubmit();
+    });
+
+    // Save Changes always publishes
+    document.getElementById('edit-submit').addEventListener('click', () => {
+      currentStatus = 'published';
     });
   </script>
 </body>
