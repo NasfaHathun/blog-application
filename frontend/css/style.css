@@ -2462,3 +2462,60 @@ body { background: linear-gradient(180deg, #f8f1f4 0%, var(--bg) 320px); }
 .status-line.ok { color: #16a34a; }
 .status-line.error { color: #dc2626; }
 .status-line.working { color: var(--brand); }
+/* ===== Loading / processing states ===== */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Read more while opening the blog */
+.read-more.is-loading {
+  color: var(--muted);
+  pointer-events: none;
+  background: rgba(159, 18, 57, 0.06);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.read-more.is-loading::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 2px solid rgba(159, 18, 57, 0.25);
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  display: inline-block;
+  animation: spin 0.7s linear infinite;
+}
+
+/* Blog page: skeleton placeholder while the post loads */
+.skeleton {
+  height: 14px;
+  border-radius: 8px;
+  margin: 12px 0;
+  background: linear-gradient(90deg, var(--border) 25%, rgba(159, 18, 57, 0.08) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+.skeleton.title { height: 28px; width: 70%; }
+.skeleton.short { width: 40%; }
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+/* Field with a validation problem */
+.field-error {
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12) !important;
+}
+/* Validation message shown under the field */
+.field-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+.field-msg .icon { width: 14px; height: 14px; }
+:root[data-theme="dark"] .field-msg { color: #f87171; }
