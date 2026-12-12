@@ -187,8 +187,12 @@ function blogCard(b, withDelete = false) {
             <span>${icon('heart')} ${b.likesCount || 0}</span>`;
 
   const readMore = isDraft
-    ? `<span class="read-more draft-tag">${icon('file-text')} Draft</span>`
+    ? ''
     : `<span class="read-more">Read more ${icon('arrow-right')}</span>`;
+
+  const draftCorner = isDraft
+    ? `<span class="draft-corner">${icon('file-text')} Draft</span>`
+    : '';
 
   const link = isDraft
     ? `<div class="card-link">`
@@ -206,6 +210,7 @@ function blogCard(b, withDelete = false) {
     <article class="card">
       ${link}
         <img class="card-img" src="${b.featuredImage || blogImage(b)}" alt="${esc(b.title)}" loading="lazy" />
+        ${draftCorner}
         <div class="card-body">
           ${badge}
           <h3>${esc(b.title)}</h3>
