@@ -39,6 +39,7 @@ const ICONS = {
   compass: '<circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
   check: '<polyline points="20 6 9 17 4 12"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+  bell: '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   alert: '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>',
   'arrow-right': '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>',
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
@@ -80,7 +81,10 @@ function logout() {
   location.href = 'index.html';
 }
 function requireLogin() {
-  if (!getToken()) location.href = 'login.html';
+  if (!getToken()) {
+    location.replace('login.html');
+    throw new Error('Not logged in: redirecting to login');
+  }
 }
 
 async function api(path, options = {}) {
@@ -227,7 +231,7 @@ function blogCard(b, withDelete = false) {
             <span>${icon('user')} ${esc(b.authorName)}</span>
             <span>${icon('calendar')} ${fmtDate(b.publishedAt || b.createdAt)}</span>
           </div>
-          ${isDraft ? '' : `<p>${esc(plainPreview(b.content))}</p>`}
+            <p>${esc(plainPreview(b.content))}</p>
           ${readMore}
         </div>
       ${linkEnd}
@@ -241,6 +245,60 @@ function setLoading(btn, on) {
   btn.classList.toggle('is-loading', on);
   btn.disabled = on;
 }
+
+// Shows a "Remove image" button when the mouse hovers over an inserted image
+function setupImageRemoval(editor) {
+  let tip = null;
+  let target = null;
+  let hideTimer = null;
+
+  function ensureTip() {
+    if (tip) return tip;
+    tip = document.createElement('button');
+    tip.type = 'button';
+    tip.className = 'img-remove';
+       tip.textContent = 'Remove image';
+    tip.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    tip.addEventListener('mouseleave', scheduleHide);
+    tip.addEventListener('mousedown', (ev) => ev.preventDefault());
+    tip.addEventListener('click', () => {
+      if (target) {
+        target.remove();
+        editor.dispatchEvent(new Event('input'));
+      }
+      hide();
+    });
+    document.body.appendChild(tip);
+    hydrateIcons();
+    return tip;
+  }
+
+  function show(img) {
+    clearTimeout(hideTimer);
+    const t = ensureTip();
+    target = img;
+    const r = img.getBoundingClientRect();
+    t.style.top = `${window.scrollY + r.top + 8}px`;
+    t.style.left = `${window.scrollX + r.left + 8}px`;
+    t.hidden = false;
+  }
+
+  function hide() {
+    if (tip) tip.hidden = true;
+    target = null;
+  }
+
+  function scheduleHide() {
+    hideTimer = setTimeout(hide, 200);
+  }
+
+  editor.addEventListener('mouseover', (e) => {
+    const img = e.target.closest && e.target.closest('img');
+    if (img && editor.contains(img)) show(img);
+  });
+  editor.addEventListener('mouseleave', scheduleHide);
+}
+
 // ---- Theme (light / dark) ----
 function applyTheme() {
   const saved = localStorage.getItem('theme') || 'light';
@@ -297,6 +355,15 @@ function renderNav() {
       <a class="btn small" href="register.html">${icon('user-plus')}<span>Register</span></a>`;
 
   const toggle = `<button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">${icon(isDark ? 'sun' : 'moon')}</button>`;
+  const bell = user
+    ? `<div class="notif-wrap">
+         <button type="button" class="theme-toggle notif-btn" id="notif-btn" aria-label="Notifications">${icon('bell')}<span class="notif-dot" id="notif-dot" hidden></span></button>
+         <div class="notif-panel" id="notif-panel" hidden>
+           <div class="notif-head"><span>Notifications</span><button type="button" class="notif-mark" id="notif-mark">Mark all read</button></div>
+           <div id="notif-list"><p class="notif-empty">Loading…</p></div>
+         </div>
+       </div>`
+    : '';
 
   el.innerHTML = `
     <div class="navbar">
@@ -306,17 +373,67 @@ function renderNav() {
           ${icon('search')}
           <input type="search" name="q" placeholder="Search blogs..." value="${esc(q)}" />
         </form>
-        <nav class="nav-links">${links}${toggle}</nav>
+        <nav class="nav-links">${links}${bell}${toggle}</nav>
       </div>
     </div>`;
 
   if (user) loadNavAvatar();
 }
+
+
+
+// ---- Notifications ----
+async function loadNotifications() {
+  const list = document.getElementById('notif-list');
+  if (!getToken() || !list) return;
+  try {
+    const { unread, items } = await api('/blogs/notifications/mine');
+    const dot = document.getElementById('notif-dot');
+    if (dot) dot.hidden = unread === 0;
+
+    list.innerHTML = items.length
+      ? items.map((n) => `
+          <a class="notif-item ${n.read ? '' : 'unread'}" href="blog.html?id=${encodeURIComponent(n.blogId)}">
+            <span class="notif-text"><strong>${esc(n.actorName)}</strong> ${n.type === 'like' ? 'liked' : 'commented on'} <em>${esc(n.blogTitle)}</em></span>
+            <span class="notif-time">${fmtDate(n.createdAt)}</span>
+          </a>`).join('')
+      : '<p class="notif-empty">No notifications yet.</p>';
+  } catch (e) {
+    list.innerHTML = `<p class="notif-empty">${esc(e.message)}</p>`;
+  }
+}
+
+// Bell toggle and "Mark all read" (one delegated listener for the whole page)
+document.addEventListener('click', async (e) => {
+  const bell = e.target.closest('#notif-btn');
+  const panel = document.getElementById('notif-panel');
+
+  if (e.target.closest('#notif-mark')) {
+    e.stopPropagation();
+    try {
+      await api('/blogs/notifications/read', { method: 'POST' });
+      loadNotifications();
+    } catch (err) {}
+    return;
+  }
+  if (bell && panel) {
+    e.stopPropagation();
+    panel.hidden = !panel.hidden;
+    return;
+  }
+  if (panel && !panel.hidden && !e.target.closest('#notif-panel')) {
+    panel.hidden = true;
+  }
+});
+
 applyTheme();
+
 document.addEventListener('DOMContentLoaded', () => {
   renderNav();
   hydrateIcons();
+  if (getUser()) loadNotifications();
 });
+
 // Adds an eye button to a password input so the user can show or hide it
 function addPasswordToggle(input) {
   const wrap = input.parentElement;
