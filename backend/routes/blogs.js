@@ -4,8 +4,25 @@ const jwt = require('jsonwebtoken');
 const auth = require('../middleware/auth');
 const Blog = require('../models/Blog');
 const Comment = require('../models/Comment');
+const Notification = require('../models/Notification');
 
 const router = express.Router();
+// Creates a notification for the blog owner, unless you act on your own blog
+async function notifyOwner(blog, type, actor) {
+  try {
+    const ownerId = ownerIdOf(blog);
+    if (!ownerId || ownerId === String(actor.id)) return;
+    await Notification.create({
+      userId: ownerId,
+      type,
+      blogId: blog._id,
+      blogTitle: blog.title,
+      actorName: actor.name,
+    });
+  } catch (err) {
+    console.error('Notification failed:', err.message);
+  }
+}
 const CATEGORIES = ['Technology', 'Lifestyle', 'Education', 'Travel', 'Food', 'Sports', 'Fashion', 'Entertainment', 'Health', 'Other'];
 
 // Reads the logged-in user id from the token, if one is sent (for public routes)
@@ -136,6 +153,7 @@ router.post('/:id/like', auth, async (req, res) => {
     else blog.likes.push(uid);
     await blog.save();
 
+        if (!alreadyLiked) await notifyOwner(blog, 'like', req.user);
     res.json({ likesCount: blog.likes.length, likedByMe: !alreadyLiked, views: blog.views || 0 });
   } catch (err) {
     console.error(err);
@@ -179,6 +197,8 @@ router.post('/:id/comments', auth, async (req, res) => {
       authorName: req.user.name,
       text,
     });
+
+        await notifyOwner(blog, 'comment', req.user);
     res.status(201).json(comment);
   } catch (err) {
     console.error(err);
@@ -278,6 +298,30 @@ router.delete('/:id', auth, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Could not delete blog' });
+  }
+});
+
+// GET /api/blogs/notifications/mine  (logged-in user's notifications, newest first)
+// Must stay above "/:id" routes, so it is placed here with the other specific paths
+router.get('/notifications/mine', auth, async (req, res) => {
+  try {
+    const items = await Notification.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(20);
+    const unread = await Notification.countDocuments({ userId: req.user.id, read: false });
+    res.json({ unread, items });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not load notifications' });
+  }
+});
+
+// POST /api/blogs/notifications/read  (mark all as read)
+router.post('/notifications/read', auth, async (req, res) => {
+  try {
+    await Notification.updateMany({ userId: req.user.id, read: false }, { read: true });
+    res.json({ message: 'Marked as read' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Could not update notifications' });
   }
 });
 
