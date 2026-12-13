@@ -1046,3 +1046,17 @@ body.editing .avatar-edit { display: grid; }
     justify-self: end;
   }
 }
+/* Password fields: room for the lock icon and the eye button, placeholder fits */
+.input-group input[type="password"],
+.input-group input[type="text"][data-pw] {
+  padding-left: 40px;
+  padding-right: 40px;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+.input-group input[type="password"]::placeholder {
+  font-size: 0.88rem;
+}
+.input-group .pw-toggle {
+  right: 8px;
+}
