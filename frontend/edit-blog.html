@@ -150,6 +150,11 @@
     const count = document.getElementById('count');
     const titleInput = document.getElementById('title');
     const msg = document.getElementById('msg');
+        ['title', 'category'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => el.classList.remove('field-error'));
+      el.addEventListener('change', () => el.classList.remove('field-error'));
+    });
 
     function textLength() {
       return editor.innerText.trim().length;
@@ -418,25 +423,30 @@
       hydrateIcons();
     }
 
-    // Shows the message inside the field's wrapper, right under the input
+    // Shows one message under the field. Re-submitting replaces it, never stacks.
     function flagField(input, text) {
-      const wrap = input.closest('.input-group') || input.parentElement;
+      // Remove the previous message for this field, if any
+      if (input._flagNote) input._flagNote.remove();
+
       input.classList.add('field-error');
-      wrap.querySelectorAll('.field-msg').forEach((m) => m.remove());
 
       const note = document.createElement('div');
       note.className = 'field-msg';
       note.innerHTML = `${icon('alert')} ${esc(text)}`;
+      const wrap = input.closest('.input-group') || input.parentElement;
       wrap.insertAdjacentElement('afterend', note);
+      input._flagNote = note;
       hydrateIcons();
 
       input.focus();
       input.addEventListener('input', () => {
         input.classList.remove('field-error');
-        note.remove();
+        if (input._flagNote) {
+          input._flagNote.remove();
+          input._flagNote = null;
+        }
       }, { once: true });
     }
-
     // Puts the clicked button into a loading state
     function setLoading(btn, on) {
       btn.classList.toggle('is-loading', on);
