@@ -52,20 +52,39 @@
         .some((v) => (v || '').toLowerCase().includes(searchTerm));
     }
 
-    async function loadBlogs() {
+    let visibleCount = 6;
+    let allFiltered = [];
+
+    function renderList() {
       const box = document.getElementById('list');
       const count = document.getElementById('count');
+      count.textContent = allFiltered.length + (allFiltered.length === 1 ? ' post' : ' posts');
+
+      if (!allFiltered.length) {
+        box.innerHTML = `<div class="empty">
+             <span class="empty-ico" data-icon="search"></span>
+             <p>${searchTerm ? `No blogs match "${esc(searchTerm)}".` : 'No blogs in this category yet.'}</p>
+           </div>`;
+      } else {
+        const remaining = allFiltered.length - visibleCount;
+        const more = remaining > 0
+          ? `<div class="load-more-wrap"><button type="button" class="btn outline" id="load-more">Load more (${remaining} left)</button></div>`
+          : '';
+        box.innerHTML = allFiltered.slice(0, visibleCount).map((b) => blogCard(b)).join('') + more;
+      }
+      hydrateIcons();
+
+      const lm = document.getElementById('load-more');
+      if (lm) lm.addEventListener('click', () => { visibleCount += 6; renderList(); });
+    }
+
+    async function loadBlogs() {
+      const box = document.getElementById('list');
       const query = activeCategory === 'All' ? '' : '?category=' + encodeURIComponent(activeCategory);
       try {
-        const blogs = (await api('/blogs' + query)).filter(matchesSearch);
-        count.textContent = blogs.length + (blogs.length === 1 ? ' post' : ' posts');
-        box.innerHTML = blogs.length
-          ? blogs.map((b) => blogCard(b)).join('')
-          : `<div class="empty">
-               <span class="empty-ico" data-icon="search"></span>
-               <p>${searchTerm ? `No blogs match "${esc(searchTerm)}".` : 'No blogs in this category yet.'}</p>
-             </div>`;
-        hydrateIcons();
+        const blogs = await api('/blogs' + query);
+        allFiltered = blogs.filter(matchesSearch);
+        renderList();
       } catch (e) {
         box.innerHTML = '<div class="empty"><p>Could not load blogs. Is the backend running?</p></div>';
       }
@@ -73,6 +92,7 @@
 
     function setCategory(c) {
       activeCategory = c;
+      visibleCount = 6;
       renderFilters();
       loadBlogs();
     }
