@@ -27,7 +27,7 @@
       <section class="auth-form">
         <h2>Register</h2>
         <p class="sub">Create a new account</p>
-        <form id="form">
+        <form id="form" novalidate>
           <label for="name">Full Name</label>
           <div class="input-group">
             <span class="icon-left" data-icon="user"></span>
@@ -62,35 +62,73 @@
 
   <script src="js/common.js"></script>
   <script>
-    document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
-    document.getElementById('form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('msg');
-      const pw = document.getElementById('password').value;
-      const confirm = document.getElementById('confirm').value;
+      document.querySelectorAll('input[type="password"]').forEach(addPasswordToggle);
+  const form = document.getElementById('form');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+  const passwordInput = document.getElementById('password');
+  const confirmInput = document.getElementById('confirm');
+  const msg = document.getElementById('msg');
+  const btn = form.querySelector('button[type="submit"]');
 
-      if (pw !== confirm) {
-        msg.className = 'msg error';
-        msg.textContent = 'Passwords do not match';
-        return;
-      }
+  // Status line above the button: working (spinner) or error (icon)
+  function showMsg(text, kind) {
+    msg.className = 'msg';
+    msg.innerHTML = `<span class="status-line ${kind}">${icon(kind === 'error' ? 'alert' : 'send')} ${esc(text)}</span>`;
+    hydrateIcons();
+  }
 
-      msg.className = 'msg'; msg.textContent = 'Please wait…';
-      try {
-        const data = await api('/auth/register', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: document.getElementById('name').value,
-            email: document.getElementById('email').value,
-            password: pw,
-          }),
-        });
-        saveSession(data);
-        location.href = 'dashboard.html';
-      } catch (err) {
-        msg.className = 'msg error'; msg.textContent = err.message;
-      }
+  // Message under a specific field, with red border. Replaced on each submit.
+  function flagField(input, text) {
+    input.classList.add('field-error');
+    if (input._flagNote) input._flagNote.remove();
+    const note = document.createElement('div');
+    note.className = 'field-msg';
+    note.innerHTML = `${icon('alert')} ${esc(text)}`;
+    input.closest('.input-group').insertAdjacentElement('afterend', note);
+    input._flagNote = note;
+    hydrateIcons();
+    input.focus();
+  }
+
+  // Typing clears the field's error, and any general error message
+  [nameInput, emailInput, passwordInput, confirmInput].forEach((input) => {
+    input.addEventListener('input', () => {
+      input.classList.remove('field-error');
+      if (input._flagNote) { input._flagNote.remove(); input._flagNote = null; }
+      if (msg.querySelector('.status-line.error')) msg.innerHTML = '';
     });
-  </script>
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const name = nameInput.value.trim();
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
+    const confirm = confirmInput.value;
+
+    if (!name) { flagField(nameInput, 'Please enter your full name'); return; }
+    if (!email) { flagField(emailInput, 'Please enter your email address'); return; }
+    if (!/^\S+@\S+\.\S+$/.test(email)) { flagField(emailInput, 'Please enter a valid email address'); return; }
+    if (password.length < 6) { flagField(passwordInput, 'Password must be at least 6 characters'); return; }
+    if (password !== confirm) { flagField(confirmInput, 'Passwords do not match'); return; }
+
+    setLoading(btn, true);
+    showMsg('Creating your account…', 'working');
+
+    try {
+      const data = await api('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, password }),
+      });
+      saveSession(data);
+      location.href = 'dashboard.html';
+    } catch (err) {
+      showMsg(err.message, 'error');
+      setLoading(btn, false);
+    }
+  });
+</script>
 </body>
 </html>
