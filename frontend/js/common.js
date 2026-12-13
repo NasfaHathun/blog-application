@@ -131,7 +131,7 @@ function blogImage(b) {
 function renderMarkdown(src) {
   let html = esc(src);
   html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)"]+)\)/g, '<img src="$2" alt="$1" loading="lazy" onerror="this.onerror=null;this.alt=\'Image could not be loaded\';this.removeAttribute(\'src\');" />');
-  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+ html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)"]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer nofollow ugc">$1</a>');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
   html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
 
@@ -163,7 +163,17 @@ function renderMarkdown(src) {
 // New blogs are HTML from the editor. Old test blogs are markdown.
 function renderContent(src) {
   if (/<\/?[a-z][\s\S]*>/i.test(src)) {
-    return window.DOMPurify ? DOMPurify.sanitize(src) : esc(src);
+    if (!window.DOMPurify) return esc(src);
+    if (!window._linkHookAdded) {
+      DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+        if (node.tagName === 'A') {
+          node.setAttribute('target', '_blank');
+          node.setAttribute('rel', 'noopener noreferrer nofollow ugc');
+        }
+      });
+      window._linkHookAdded = true;
+    }
+    return DOMPurify.sanitize(src);
   }
   return renderMarkdown(src);
 }
