@@ -439,8 +439,14 @@ document.addEventListener('click', async (e) => {
     e.stopPropagation();
     try {
       await api('/blogs/notifications/read', { method: 'POST' });
-      loadNotifications();
-    } catch (err) {}
+      document.getElementById('notif-list').innerHTML =
+        '<p class="notif-empty">No notifications yet.</p>';
+      document.getElementById('notif-dot').hidden = true;
+      document.getElementById('notif-panel').hidden = true;
+    } catch (err) {
+      document.getElementById('notif-list').innerHTML =
+        `<p class="notif-empty">${esc(err.message)}</p>`;
+    }
     return;
   }
   if (bell && panel) {
