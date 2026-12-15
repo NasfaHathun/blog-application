@@ -314,14 +314,14 @@ router.get('/notifications/mine', auth, async (req, res) => {
   }
 });
 
-// POST /api/blogs/notifications/read  (mark all as read)
+// POST /api/blogs/notifications/read  (deletes all of the user's notifications)
 router.post('/notifications/read', auth, async (req, res) => {
   try {
-    await Notification.updateMany({ userId: req.user.id, read: false }, { read: true });
-    res.json({ message: 'Marked as read' });
+    await Notification.deleteMany({ userId: req.user.id });
+    res.json({ message: 'Cleared' });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ message: 'Could not update notifications' });
+    res.status(500).json({ message: 'Could not clear notifications' });
   }
 });
 
