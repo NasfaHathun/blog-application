@@ -309,6 +309,7 @@ function setupImageRemoval(editor) {
   editor.addEventListener('mouseleave', scheduleHide);
 }
 
+
 // ---- Theme (light / dark) ----
 function applyTheme() {
   const saved = localStorage.getItem('theme') || 'light';
@@ -320,6 +321,21 @@ function toggleTheme() {
   applyTheme();
   renderNav();
 }
+
+// A spacer in the normal page flow, the same height as the fixed navbar
+function syncNavSpacer() {
+  const nav = document.querySelector('.navbar');
+  if (!nav) return;
+  let spacer = document.getElementById('nav-spacer');
+  if (!spacer) {
+    spacer = document.createElement('div');
+    spacer.id = 'nav-spacer';
+    document.getElementById('nav').after(spacer);
+  }
+  spacer.style.height = nav.getBoundingClientRect().height + 'px';
+}
+window.addEventListener('resize', syncNavSpacer);
+window.addEventListener('load', syncNavSpacer);
 
 // Navbar avatar: picture if set, otherwise the first letter of the user's name
 function navAvatarHtml(name, avatar) {
@@ -388,7 +404,8 @@ function renderNav() {
     </div>`;
 
   if (user) loadNavAvatar();
-}
+  syncNavSpacer();
+  }
 
 
 
@@ -440,6 +457,7 @@ applyTheme();
 
 document.addEventListener('DOMContentLoaded', () => {
   renderNav();
+  syncNavSpacer();
   hydrateIcons();
   if (getUser()) loadNotifications();
 });
