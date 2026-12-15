@@ -224,7 +224,7 @@ function blogCard(b, withDelete = false) {
 
   const actions = withDelete
     ? `<div class="card-actions">
-         ${isDraft ? `<a class="btn small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('send')} Publish</a>` : `<a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('file-text')} Edit</a>`}
+         ${isDraft ? `<a class="btn small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('send')} Publish</a>` : `<a class="btn outline small" href="edit-blog.html?id=${encodeURIComponent(b.id)}">${icon('pencil')} Edit</a>`}
          <button class="btn danger small" onclick="deleteBlog('${b.id}')">${icon('trash')} Delete</button>
        </div>`
     : '';
