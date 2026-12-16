@@ -321,6 +321,14 @@ function toggleTheme() {
   applyTheme();
   renderNav();
 }
+// Same footer text on every page
+function renderFooter() {
+  document.querySelectorAll('footer').forEach((f) => {
+    f.innerHTML = `
+      <div class="footer-copy">© 2026 BlogSpace</div>
+      <div class="footer-credit">Created by <span class="footer-name">Nasfa Hathun J</span></div>`;
+  });
+}
 
 // A spacer in the normal page flow, the same height as the fixed navbar
 function syncNavSpacer() {
@@ -463,6 +471,7 @@ applyTheme();
 
 document.addEventListener('DOMContentLoaded', () => {
   renderNav();
+  renderFooter();
   syncNavSpacer();
   hydrateIcons();
   if (getUser()) loadNotifications();
